@@ -27,3 +27,10 @@ description: How to handle Himalayas (himalayas.app) remote jobs with BrightStar
 | A hand-finished form left open (waiting on the user) was closed when the bot started the next row | expected | Finish or submit a row before Start; otherwise re-open it later from the `himalayas.app/apply/<id>` link | 2026-11-15 |
 | In-page panel shows a stale job title on the employer form | D | Don't trust the panel's Autofill for uploads; fill by hand with the row folder's files | 2026-11-15 |
 | Signed out (Lewis): Apply now = sign-up link | H | Employer careers page worked twice on 2026-11-19: Bluprintx → `bluprintx.com/careers` → Teamtailor `/jobs/<id>/applications/new` (dismiss the modal cookie `<dialog>` by script first, it swallows typing); Veradigm → Workday search `VR?q=<title>` | 2026-11-19 |
+
+## 2026-11-29 (M9 Solutions #3)
+- "Apply now" (scripted) opens a modal; its "I'm ready to apply" link is `himalayas.app/apply/<id>` → open it in the
+  same tab → redirects to the employer ATS (here job-boards.greenhouse.io/m9solutions).
+- The bot's status "Uploaded … Reached Submit (Apply now)" refers to the Himalayas page — the employer form was **empty**;
+  fill it all (panel Autofill first).
+- Outlook search: `?q=` in the URL does not search — type in "Search for email, meetings, files and more." + Enter.
