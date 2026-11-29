@@ -23,6 +23,21 @@ scripts below return < 1k. Rules:
 - **Confirmation check** → script D, not a screenshot.
 - **Screenshots** only for a CAPTCHA alert (`Q<n>`) or when layout itself is the question.
 - `list_pages` once per bind / after tab changes, not every poll.
+- **Need a uid? Snapshot to a file, grep it** (2026-11-29): `take_snapshot` with
+  `filePath: <scratchpad>/<tab>.snap.txt`, then `grep -n -i "load from sheet\|button \"Start"` on it.
+  The bot window snapshot is ~95 KB (≈24k tokens) inline; the grep is ~100. Re-grep the same file
+  for more uids until the page changes. Inline snapshots only for a form you must read as a whole.
+- **Waiting on the batch costs no model calls:** `node scripts/wait-bot.js avash 9` (background)
+  returns only when the batch pauses / completes / goes offline. Prefer it over script-A polling.
+
+**Where the tokens go (measured 2026-11-29 over 3 past sessions):** ~2,000 model calls per session,
+each re-reading the whole context (avg 400–460k tokens) → ~900M cache-read tokens. Tool output
+is minor. So the levers are (1) **fewer calls** — batch reads into one script, one `fill_form`
+instead of many `fill`/`click`, wait-bot instead of polls; (2) **smaller context** — hand-off rows
+in a subagent (`apply-run` §3), file snapshots, no inline screenshots. Per-apply numbers: dashboard
+Live tab → *Tokens per apply* (`node dashboard/cli.js tokens`), booked by the `#<row>` in your
+`cli.js status` line — **post a status with `#<row>` before working a row**, and one without a row
+("… · polling") after it, or the calls land on the wrong row.
 
 Scripts live in `C:\apply-control\scripts\cdp\` — call them with `evaluate_script`
 `sourcePath` (no code in the call) and `waitForStableDom: false`. All read-only.

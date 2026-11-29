@@ -55,7 +55,7 @@
 
   function startApp() {
     $('auth').hidden = true; $('app').hidden = false;
-    loadFeed(); loadThread(); loadBots().catch(() => {}); connect();
+    loadFeed(); loadThread(); loadBots().catch(() => {}); loadTokens(); connect();
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   }
 
@@ -67,6 +67,7 @@
     es.addEventListener('state', (e) => { state = JSON.parse(e.data); renderState(); });
     es.addEventListener('event', (e) => { const ev = JSON.parse(e.data); addEvents([ev], true); if (ev.kind === 'say' || ev.kind === 'user' || ev.kind === 'stop') loadThread(); });
     es.addEventListener('shot', () => renderShot(true));
+    es.addEventListener('tokens', (e) => { tokenJobs = JSON.parse(e.data).jobs || []; renderTokens(); });
     es.addEventListener('bots', (e) => { botsData = JSON.parse(e.data).bots || []; renderBots(); if (state) { renderQuestions(); renderOverview(); } });
     es.addEventListener('question', () => notify('New question from the agent', 'Open the dashboard to answer.'));
     es.addEventListener('approval', () => notify('Approval needed', 'The agent is waiting for your OK.'));
@@ -254,6 +255,27 @@
     $('needs').scrollIntoView({ block: 'start' });
     $('needsList').querySelector('textarea, .acts .btn')?.focus({ preventScroll: true });
   });
+
+  // ---------------- tokens per apply ----------------
+  let tokenJobs = [];
+  async function loadTokens() { try { tokenJobs = (await api('/api/tokens')).jobs || []; renderTokens(); } catch { /* older server */ } }
+  const kfmt = (n) => (n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'k' : String(n || 0));
+  function renderTokens() {
+    const el = $('tokens'); if (!el) return;
+    if (!tokenJobs.length) { el.innerHTML = ''; return; }
+    const rowsOnly = tokenJobs.filter((j) => j.row != null);
+    const avg = rowsOnly.length ? Math.round(rowsOnly.reduce((a, j) => a + j.total, 0) / rowsOnly.length) : 0;
+    const body = tokenJobs.map((j) => {
+      const fresh = j.in + j.cw + j.out;
+      return `<tr><th scope="row">${esc(j.key)}<div class="muted small">${esc(j.label || '')}</div></th>` +
+        `<td class="n">${j.calls}${j.subCalls ? ` <span class="muted small">(${j.subCalls} sub)</span>` : ''}</td><td class="n">${kfmt(j.avgCtx)}</td>` +
+        `<td class="n">${kfmt(fresh)}</td><td class="n">${kfmt(j.cr)}</td><td class="n"><b>${kfmt(j.total)}</b></td><td class="n muted small">${hhmm(j.last)}</td></tr>`;
+    }).join('');
+    el.innerHTML = `<div class="card"><div class="row-between"><h2>Tokens per apply</h2><span class="muted small">${rowsOnly.length} jobs · avg ${kfmt(avg)} per job</span></div>` +
+      '<div class="tbl"><table class="stats"><thead><tr><th scope="col">Job</th><th scope="col" class="n">Calls</th><th scope="col" class="n">Avg context</th>' +
+      '<th scope="col" class="n" title="input + cache write + output">New</th><th scope="col" class="n" title="cache reads (billed at ~10%)">Cache read</th><th scope="col" class="n">Total</th><th scope="col" class="n">Last</th></tr></thead>' +
+      `<tbody>${body}</tbody></table></div><p class="muted small">Booked by the agent's status line at the time of each model call (main session + subagents). Fewer calls and a smaller context = fewer tokens.</p></div>`;
+  }
 
   // ---------------- overview (tiles + breakdown) ----------------
   const BOARDS = [[/dice\.com$/, 'Dice'], [/indeed\.com$/, 'Indeed'], [/builtin/, 'Built In'], [/himalayas\.app$/, 'Himalayas'],

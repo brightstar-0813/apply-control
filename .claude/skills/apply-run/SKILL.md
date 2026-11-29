@@ -57,7 +57,8 @@ the Stop hooks relay to both. Terminal messages still work too.
 
 ## 3. Run — Batch mode "Generate + Apply"
 
-1. `#batchStart`. Poll with **`bot-operate` script A only** (never `take_snapshot` / screenshot
+1. `#batchStart`. Wait with **`node scripts/wait-bot.js <person> 9`** in the background (zero model
+   calls until the batch pauses / completes); poll with **`bot-operate` script A only** (never `take_snapshot` / screenshot
    to poll), update `cli.js status` only when the row or status changed, and act on any
    `[Mission Control]` messages (Slack tab only as fallback, `slack-chat`).
    **Pacing:** while a row is generating (ChatGPT/Codex), poll every 2–3 min — a build takes
@@ -88,6 +89,16 @@ the Stop hooks relay to both. Terminal messages still work too.
         user (CAPTCHA, open `Q<n>`) and any **error / unfinished row's tab** — leave it as it is
         for the user to review or continue, and note it in the run log + dashboard.
      6. `#batchStart` to resume.
+   - **Token saver — hand-off rows in a subagent (trial 2026-11-29):** the main session's context
+     is 300–450k tokens, and every call re-reads it; a hand-off form takes 30–80 calls. Run steps
+     1–3 above in a fresh `general-purpose` Agent instead (its context starts ~20k). Brief it with:
+     person + `profiles/<id>.md` path, row #, company, title, apply tab `pageId`, site skill name,
+     "follow CLAUDE.md rules 2, 5, 6, 11; snapshot to file + grep; no screenshots unless CAPTCHA;
+     submit only if the form is complete; never Mark applied — return `applied: <confirmation
+     sentence>` | `blocked: <why + tab state>` | `question: <Q text + options>`". Main session then
+     does 4–6 itself (Mark applied, close tabs, Start). Post `cli.js status "… #<row> …"` first so
+     the subagent's tokens book to that row. Compare rows on the *Tokens per apply* table and
+     record the result here.
    - **Can't finish** (CAPTCHA, login, MFA, closed job) → `blocker-fix`. To move on without
      applying: `#batchStart` again (second attempt exhausts the row) or `#batchSkip`.
    - **External Indeed**: bot fills, never submits; finish on the employer site if allowed, then Mark applied.
@@ -129,4 +140,4 @@ in this folder; read it only if the user re-enables `/bid both`.
 ## 5. Close
 
 Run log: counters before/after, a row table for anything not cleanly applied, skill/code
-changes, open items. Tell the user in a few lines.
+changes, open items, and the token table (`node dashboard/cli.js tokens 30`). Tell the user in a few lines.

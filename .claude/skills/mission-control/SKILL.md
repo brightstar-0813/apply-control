@@ -47,11 +47,13 @@ node dashboard/cli.js status "Avash · Dice · #24 Acme (Greenhouse) - filling c
 node dashboard/cli.js say "Q3 (Avash #24): hybrid in Austin? Options: Yes / No. Reply \"Q3 Yes\"."
 node dashboard/cli.js wait --timeout 600     # blocks until the user sends a dashboard message
 node dashboard/cli.js state                  # paused? open questions? pending approvals?
+node dashboard/cli.js tokens 30              # tokens per apply (for the run log)
 ```
 
 These `cli.js` calls always pass the hook, even while paused.
 
-- **Status**: at session start, at each new row, and on every blocker. One line: person · source ·
+- **Status**: at session start, at each new row, and on every blocker. The `#<row>` in it books
+  token usage to that row (Live tab → Tokens per apply); post a row-less status ("… · waiting") when done. One line: person · source ·
   row/company/site · what you're doing. This is what the user sees first on the phone.
   Parallel mode (apply-run/parallel.md, on hold): one line for both, `Avash #24 … | Lewis #31 …`; every `Q<n>` names
   the person. Stop / Pause here act on Claude, not on the two bots (use the Bots tab for those).

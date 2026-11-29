@@ -4,6 +4,7 @@
 //   node dashboard/cli.js status "Avash · Dice · row #24 Acme - filling Greenhouse form"
 //   node dashboard/cli.js say "text"            (or: say --file msg.txt) - post to the inbox; a Q<n> becomes a card
 //   node dashboard/cli.js wait [--timeout 600]   - block until the user sends a dashboard message, print it
+//   node dashboard/cli.js tokens [n]             - tokens per apply (last n jobs), for the run log
 //   node dashboard/cli.js state                  - JSON state (paused, open questions, ...)
 //   node dashboard/cli.js setup-code             - first-run code for the password page (local only)
 const fs = require('node:fs');
@@ -48,6 +49,12 @@ function textArg() {
         } else console.log('(no dashboard message within ' + t + ' s)');
         break;
       }
+      case 'tokens': {
+        const r = await call('GET', '/cli/tokens?limit=' + (Number(rest[0]) || 15));
+        const k = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : Math.round(n / 1e3) + 'k');
+        for (const j of r.jobs || []) console.log(`${j.key.padEnd(16)} ${String(j.calls).padStart(4)} calls  ctx ${k(j.avgCtx).padStart(5)}  new ${k(j.in + j.cw + j.out).padStart(6)}  total ${k(j.total).padStart(6)}  ${j.label || ''}`);
+        break;
+      }
       case 'state': console.log(JSON.stringify(await call('GET', '/cli/state'), null, 2)); break;
       case 'bots': console.log(JSON.stringify(await call('GET', '/cli/bots'), null, 2)); break;
       case 'setup-code':
@@ -55,7 +62,7 @@ function textArg() {
         else console.log(`Open http://localhost:${cfg.port} on this server and enter setup code: ${cfg.setupToken}`);
         break;
       default:
-        console.log('usage: cli.js status|say|wait|state|setup-code');
+        console.log('usage: cli.js status|say|wait|state|tokens|setup-code');
         process.exitCode = 2;
     }
   } catch (e) {

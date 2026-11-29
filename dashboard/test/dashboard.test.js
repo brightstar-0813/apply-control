@@ -183,3 +183,23 @@ test('bots: resume builds counted per day, queue reloads only re-base', () => {
   again.sync({ botId: 'abc123-window', state: { counters: { queue: 25, built: 11 } } }); assert.equal(again.list()[0].built.today, 3);
   t = new Date(2026, 10, 23, 8, 0).getTime(); sync(25, 11); assert.equal(bots.list()[0].built.today, 0); // new day
 });
+
+test('tokens: job key from status, dedupe by message id, per-job sums', () => {
+  const { jobKeyOf, createBook } = require('../lib/tokens');
+  assert.equal(jobKeyOf('Avash · All · #24 Acme (Greenhouse) - filling').key, 'Avash #24');
+  assert.equal(jobKeyOf('Avash · All · #24 Acme (Greenhouse) - filling').label, 'Acme (Greenhouse)');
+  assert.equal(jobKeyOf('Avash · All · preflight').key, 'Avash overhead');
+  let saved = null;
+  const book = createBook(() => ({ jobs: {}, lastTs: 1 }), (v) => { saved = v; });
+  const line = (id, ts) => ({ type: 'assistant', timestamp: new Date(ts).toISOString(), message: { id, usage: { input_tokens: 1, cache_creation_input_tokens: 10, cache_read_input_tokens: 100, output_tokens: 5 } } });
+  const status = (ts) => (ts < 2000 ? 'Avash #24 Acme - x' : 'Avash #25 Beta - y');
+  assert.ok(book.line(line('a', 1500), status));
+  assert.ok(!book.line(line('a', 1500), status)); // same API call split over lines
+  assert.ok(book.line(line('b', 2500), status, true));
+  book.flush();
+  const l = book.list();
+  assert.equal(l.length, 2);
+  const j25 = l.find((j) => j.key === 'Avash #25');
+  assert.equal(j25.total, 116); assert.equal(j25.subCalls, 1);
+  assert.ok(saved.jobs['Avash #24']);
+});

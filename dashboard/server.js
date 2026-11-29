@@ -9,6 +9,7 @@ const config = require('./lib/config');
 const { open } = require('./lib/db');
 const { redact, redactString, summarize, clip } = require('./lib/redact');
 const { createTailer } = require('./lib/transcript');
+const { createBook, createTokenTailer } = require('./lib/tokens');
 const { createRunner } = require('./lib/runner');
 const { parseQuestion } = require('./lib/questions');
 const { createBots } = require('./lib/bots');
@@ -133,6 +134,19 @@ createTailer({
     db.set('shotTs', ts); db.set('shotMime', mime);
     broadcast('shot', { ts });
   },
+});
+
+// ---------- tokens per apply ----------
+const statusLog = db.get('statusLog', []); // [[ts, text]] recent status lines, for booking calls by time
+function statusAt(ts) {
+  for (let i = statusLog.length - 1; i >= 0; i--) if (statusLog[i][0] <= ts) return statusLog[i][1];
+  return statusLog.length ? statusLog[0][1] : db.get('statusText', '');
+}
+const tokenBook = createBook(() => db.get('tokens', null), (v) => db.set('tokens', v));
+let tokPushT = null;
+createTokenTailer({
+  getPath: () => db.get('transcript', null), getStatus: statusAt, book: tokenBook,
+  onChange: () => { if (!tokPushT) tokPushT = setTimeout(() => { tokPushT = null; broadcast('tokens', { jobs: tokenBook.list() }); }, 3000); },
 });
 
 // ---------- gates ----------
@@ -371,6 +385,7 @@ async function route(req, res) {
     if (p === '/cli/status' && m === 'POST') {
       const b = await readBody(req);
       db.set('statusText', clip(redactString(String(b.text || '')), 300)); db.set('statusTs', Date.now());
+      statusLog.push([Date.now(), db.get('statusText', '')]); if (statusLog.length > 200) statusLog.splice(0, statusLog.length - 200); db.set('statusLog', statusLog);
       addEvent({ kind: 'status', summary: 'Status: ' + clip(redactString(String(b.text || '')), 300) });
       pushState(); return send(res, 200, { ok: true });
     }
@@ -392,6 +407,7 @@ async function route(req, res) {
       return;
     }
     if (p === '/cli/state' && m === 'GET') return send(res, 200, stateSnapshot());
+    if (p === '/cli/tokens' && m === 'GET') return send(res, 200, { jobs: tokenBook.list(Number(url.searchParams.get('limit') || 40)) });
     if (p === '/cli/bots' && m === 'GET') {
       // read-only bot state for the agent (no rows' links; commands stay the user's)
       return send(res, 200, bots.list().map((b) => ({ person: b.person, label: b.label, online: b.online,
@@ -571,6 +587,7 @@ async function route(req, res) {
     try { const c = bots.enqueue(mm[1], String(b.cmd || ''), b.args); throttledBotsPush(); return send(res, 200, { ok: true, id: c.id }); }
     catch (e) { return send(res, 400, { error: e.message }); }
   }
+  if (p === '/api/tokens' && m === 'GET') return send(res, 200, { jobs: tokenBook.list(60) });
   if (p === '/api/runs') return send(res, 200, listRuns());
   if ((mm = p.match(/^\/api\/runs\/([\w.-]+\.md)$/))) {
     const fp = path.join(RUNS, mm[1]);
