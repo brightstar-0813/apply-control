@@ -2,12 +2,14 @@
 // Wait until a person's bot batch stops running (paused / complete / offline), then print why and exit.
 // Also stops when the user sends a dashboard message (read it with `cli.js wait --timeout 1`), so ONE
 // background wait covers both wake-up sources. Read-only: polls Mission Control's /cli/bots + /cli/state.
-// Usage: node scripts/wait-bot.js <person> [maxMinutes=9]. Run with run_in_background: up to 60 is fine
+// Usage: node scripts/wait-bot.js <person> [maxMinutes=9] [--messages-only]. Run with run_in_background: up to 60 is fine
 // there (fewer idle wake-ups = fewer model calls); in the foreground keep it under 10.
 const config = require('../dashboard/lib/config');
 const cfg = config.load();
 const who = new RegExp(process.argv[2] || 'avash', 'i');
 const MAX_MIN = Number(process.argv[3] || 9);
+// --messages-only: wake only on a dashboard message (use while a paused row is with a subagent)
+const MSG_ONLY = process.argv.includes('--messages-only');
 const t0 = Date.now();
 let offlineSince = 0, last = '', counters = null, notRunning = 0;
 async function tick() {
@@ -20,6 +22,7 @@ async function tick() {
     const st = await (await fetch(`http://127.0.0.1:${cfg.port}/cli/state`, { headers: { 'X-Hook-Token': cfg.hookToken } })).json();
     if (st.pendingMessages > 0) return 'dashboard message waiting (read: node dashboard/cli.js wait --timeout 1)';
   } catch { /* state optional */ }
+  if (MSG_ONLY) return null;
   const b = bots.find((x) => who.test(String(x.person) + String(x.label)));
   if (!b || !b.online) {
     offlineSince = offlineSince || Date.now();
