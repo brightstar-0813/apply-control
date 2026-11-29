@@ -227,3 +227,15 @@ Gallagher (2026-11-29, #44, tenant `usjobs-ajg`): the jobs.ajg.com (Jibe) "Send 
 not an application** — never send it; the posting's Apply goes to `usjobs-ajg.icims.com/jobs/<id>/login`. "I accept"
 (`#accept_gdpr` in the content iframe) needs a DOM `.click()`. Invisible hCaptcha after Next (iframe hidden at top -9999,
 Next disappears) → CAPTCHA, alert the user at once. Third iCIMS hCaptcha of the day (CTG, TISTA, Gallagher).
+
+## PageUp People (`secure.dc*.pageuppeople.com/apply/<tenant>/...`) — 2026-11-29 (Mutual of Omaha #75, Avash)
+Indeed external → viewjob "Apply on company site" goes to `/onboarding?...&continue=` → open the decoded `continue`
+(`/thirdpartysignin?jk=…`) instead; it redirects to the employer page, whose "Apply Now" overlay links the gateway URL.
+Begin Application page has TWO Next buttons: the first = **current-employee SSO** (Okta, myaccount.mutualofomaha.com) —
+the panel's Autofill hit it; fill email + privacy checkbox yourself and click the second Next. Login = "Login with emailed
+one-time code" (Outlook "N is your one-time code", noreply@login.pageuppeople.com) — no password. Profile data persists
+per tenant (personal details, education, employer 1). Pages = checkForm.asp, radios/checkboxes by id + `.click()`;
+custom selects = `<id>-edit` combobox, options `[role=option]` id `<q>-<VALUE>-ID` (mousedown+click). Submit button =
+`button.btn-submitApplication` (a breadcrumb toggle has the same text). Done = submitConfirm.asp "Your application has been
+submitted." It then offers an optional SolveTalent questionnaire (personality test) — the person's own, not Claude's.
+Mutual of Omaha emails a "Next Step: Online Questionnaire" later; mention it in the result.
