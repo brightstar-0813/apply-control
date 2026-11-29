@@ -10,6 +10,14 @@ an account at another UltiPro employer does not sign in here, and "Create or res
 for an unknown email. → **Sign up**, then panel Autofill (fills email + password, clicks Continue). Before bot
 `20e2a17` (2026-11-29) the panel clicked the "Already have an account? Log in" link instead (Auth0's submit has
 `value="default"`); reload the extension + the tab if it bounces to /u/login. (Frontier 11-18, Guild Mortgage #43 11-29)
+Then the **"Almost there!"** register page: the panel puts the full name in both First and Last → fix with `fill`, tick
+Consent and Privacy Policy (leave "Allow AI to score" off), Cloudflare Turnstile passes by itself → Create account.
+Application (`OpportunityApply`): resume parse + panel fill most of it. Step 1 → "Save and continue". Fix before Submit:
+work-experience **Location ≤ 20 chars** ("McLean, VA"), the **Application Summary ≤ 500 chars** (expand the section; its
+error only shows after Submit), the duplicated resume (delete one; upload the cover letter by un-hiding the 2nd `input[type=file]`,
+then Document Type = Cover Letter), start date Month is **numeric** ("11"; the parse leaves an old date), essential-requirements
+Yes, Ethnic Origin → then Race. Submit → modal "save these changes to your presence?" → **Yes**. Done =
+`/OpportunityApply/ApplicationSubmitted` "Thank you! Your application was submitted."
 
 ## UKG careers (`apply.ukg.com`)
 `apply.ukg.com/careers/apply?pid=<id>` (UKG #205, 2026-11-16). One page, no account.
