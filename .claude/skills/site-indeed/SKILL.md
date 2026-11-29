@@ -40,3 +40,14 @@ description: How to apply on Indeed (indeed.com, smartapply.indeed.com) with Bri
 - Lakarya #34: post-apply text "Your application has been submitted!" — confirm-check.js matches it since 11-29 (regex
   `application (was |has been )?(received|submitted|sent)`). `form-summary.js` reports captcha:true on SmartApply because of the
   invisible reCAPTCHA Enterprise badge — not a real challenge. Review page has an optional SMS consent box → profile's SMS value.
+
+## SimplyHired "Quick Apply" = hosted Indeed Apply (2026-11-29, NewEdge #83)
+- simplyhired.com listings: "Quick Apply" `<a href=/out?r=…>`; the r= token changes per render — never reuse a stored
+  /out URL (direct navigation lands on the SimplyHired home page). Click the live link on the freshly loaded listing.
+- Signed out → in-page modal "Create account or sign in before applying… partnering with Indeed" → "Sign In or Sign Up"
+  passes through silently on Avash's Indeed session (no password / code) → Quick Apply again → smartapply.indeed.com
+  `applybyapplyablejobid` → /form/review-module. Then hosted-Indeed rules (submit allowed).
+- **Wrong-job trap:** SimplyHired listings show similar jobs from other employers with near-identical titles; never
+  click those (bot bug 2026-11-29, fixed by the leave-job-page guard). Check the employer name in the tab title.
+- SmartApply may open straight at Review with an OLD stored resume → "Edit resume" → resume-selection → "Resume
+  options" → "Upload a different file" (upload_file works) → Continue. Review contents sit in a same-origin iframe.
