@@ -23,6 +23,8 @@ for manual panel runs, not the batch.
 5. Confirmation: "Application Submitted". If Claude submitted: **Mark applied ✓** → Start.
 
 ## Known blockers
+- **Vibrant Emotional Health** (`vibrant.wd5`, site `VEH_EXTERNAL_CAREER_SITE`): Avash applied 10/5/2026 (Manager, CRM) → skip further Vibrant rows (repeat-company rule). That application predates the sheet, so the bot's same-company skip can't see it: always search Outlook for the tenant slug before account work.
+- Built In → Workday hop lands on the job **posting** (not the wizard) → bot pauses "No application form found" until the adapter hand-off fix is loaded.
 | Symptom | Class | Fix | Added |
 |---------|-------|-----|-------|
 | Accenture (`accenture.wd103`) Sign In is a modal ("Sign in with Google" / "Sign in with email"); clicking the in-page panel resets it, so panel Autofill never sees the email/password fields | W | Existing account: ask the user to sign in, then continue; or fix the panel so its clicks do not blur the modal (#103) | 2026-11-16 |
