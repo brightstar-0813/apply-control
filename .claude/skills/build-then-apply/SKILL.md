@@ -43,7 +43,9 @@ Generate, then Generate + Apply. Allow auto submit still comes from `profiles/<i
    2026-11-29), Lewis: same title only unless the user says otherwise. Also several pending rows at
    one company → keep the best-fit one. **Remove** pending repeats (row trash) or **Mark skipped**
    built ones ("already applied <company>, other title"); wait 2–3 s for the re-render between
-   clicks, re-snapshot. Tell the user the list in the status line.
+   clicks, re-snapshot. Tell the user the list in the status line. Bot ≥ 018d1dc does this itself when
+   `#skipSameCompanyToggle` is on (Avash: on) — then only verify with `precheck_queue` dryRun
+   (`same_company_applied`) and handle what it misses (company spelled differently).
 1. Click **Generate + Apply** (`#batchModeApply`); verify `mode: "apply"` and `submit` = the profile
    value. Reload nothing (no code change).
 2. Click **Start**. The bot applies the `done` backlog from saved folders (no new ChatGPT build),
