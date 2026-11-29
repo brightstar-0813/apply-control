@@ -37,7 +37,7 @@ instead of many `fill`/`click`, wait-bot instead of polls; (2) **smaller context
 in a subagent (`apply-run` §3), file snapshots, no inline screenshots. Per-apply numbers: dashboard
 Live tab → *Tokens per apply* (`node dashboard/cli.js tokens`), booked by the `#<row>` in your
 `cli.js status` line — **post a status with `#<row>` before working a row**, and one without a row
-("… · polling") after it, or the calls land on the wrong row.
+("… · polling") after it, or the calls land on the wrong row. Queue-wide subagents (Outlook pre-check, row removals) → post a row-less status first (11-29: they were booked to #46).
 
 Scripts live in `C:\apply-control\scripts\cdp\` — call them with `evaluate_script`
 `sourcePath` (no code in the call) and `waitForStableDom: false`. All read-only.
