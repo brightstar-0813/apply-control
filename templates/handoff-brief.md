@@ -10,8 +10,18 @@ Hybrid / on-site, Secret+ clearance required, non-Salesforce role, LinkedIn → 
 
 **Tools:** chrome-devtools MCP. Load with ToolSearch
 `select:mcp__chrome-devtools__take_snapshot,mcp__chrome-devtools__click,mcp__chrome-devtools__fill,mcp__chrome-devtools__fill_form,mcp__chrome-devtools__evaluate_script,mcp__chrome-devtools__navigate_page,mcp__chrome-devtools__upload_file,mcp__chrome-devtools__press_key,mcp__chrome-devtools__type_text,mcp__chrome-devtools__take_screenshot,mcp__chrome-devtools__handle_dialog`.
-Work only on the pages the main session names. Never click in the bot window, never Mark
-applied, never close tabs.
+Work only on the pages the main session names.
+
+**Close the row yourself (user Q16, 2026-11-29 — the main session only spot-checks):** after
+`confirm-check.js` shows a real confirmation (or an "Applied"/"Applied on <today>" listing), in the bot
+window: take_snapshot to a file, grep the row block (`uid=… "<row>"`, company 2 lines below), click its
+**Mark applied**. For a skip (already applied / non-US / hybrid / Secret+ / not a real application) click
+**Mark skipped** and answer the prompt with `handle_dialog` (short reason). The queue list re-renders 2–3 s
+after each mark → wait, re-snapshot before the next click; verify with
+`(await chrome.storage.local.get("job_queue")).job_queue.find(x=>x.csvRow===N).applied`. Then close the row's
+tabs (`close_page`; never ChatGPT, Outlook, the bot window or another row's tab) and press the bot's
+**Start** (`button "Start"`). On `question:` / CAPTCHA: Mark skipped "On hold - <Q>", leave the tab open,
+press Start, and return the question. Never Mark applied without a seen confirmation.
 
 **Cheap reads** (`evaluate_script` `sourcePath`, `waitForStableDom: false`), all in
 `C:\apply-control\scripts\cdp\`: `form-summary.js` (url, empty required fields, panel, CAPTCHA,

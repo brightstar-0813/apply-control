@@ -95,8 +95,9 @@ the Stop hooks relay to both. Terminal messages still work too.
      person + `profiles/<id>.md` path, row #, company, title, apply tab `pageId`, site skill name,
      "follow CLAUDE.md rules 2, 5, 6, 11; snapshot to file + grep; no screenshots unless CAPTCHA;
      submit only if the form is complete; never Mark applied — return `applied: <confirmation
-     sentence>` | `blocked: <why + tab state>` | `question: <Q text + options>`". Main session then
-     does 4–6 itself (Mark applied, close tabs, Start). Post `cli.js status "… #<row> …"` first so
+     sentence>` | `blocked: <why + tab state>` | `question: <Q text + options>`". Since user Q16 (2026-11-29) the
+     subagent also does 4–6 (Mark applied / Mark skipped, close tabs, Start) — see the brief; the main
+     session only reads its one-line result, spot-checks with script A, and logs it. Post `cli.js status "… #<row> …"` first so
      the subagent's tokens book to that row. Compare rows on the *Tokens per apply* table and
      record the result here. **Brief = `templates/handoff-brief.md`** (standing rules; the prompt adds only row, pageIds, site skill, blocker). **Scope (user Q2, 2026-11-29): all hand-off rows**, including login
      walls / sign-ups / email codes (the subagent handles them per rule 6) and CAPTCHA rows (the
@@ -118,6 +119,11 @@ the Stop hooks relay to both. Terminal messages still work too.
    saved are lost; #163, 2026-11-22). Use the row's **Mark skipped** ("On hold - … Q<n>") and then Start; finish the
    row by hand after the answer and **Mark applied**.
 4. Stop and tell the user on: cap reached, rate-limit / CAPTCHA storms, the same failure 3× on one site.
+
+**Session length (user Q16 B, 2026-11-29):** every call re-reads the whole context; after ~10 rows (or
+~300k context) write `runs/<date>-<id>.handover.md` (counters, rows on hold + their Q<n>, tab ids, open
+bot changes) and ask the user to start a fresh session (dashboard "Start headless run", *Continue* unticked,
+prompt "/bid avash all — resume from runs/<date>-<id>.handover.md").
 
 ## 3b. Run — Batch mode "Generate"
 
