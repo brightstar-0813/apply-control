@@ -1,0 +1,51 @@
+---
+name: build-then-apply
+description: Two-phase BrightStar Bid Bot run — first build files for the whole queue in Batch mode "Generate", then, when the build batch completes, switch to "Generate + Apply" and Start so the bot auto-applies every built row from its saved folder (self-submit sites first, hand-offs last). `/build-then-apply <person> [source]` (avash default, lewis). Use when the user says "build first, then apply", "generate everything then auto-apply", or wants the queue built ahead (e.g. overnight) before applying.
+---
+
+# build-then-apply
+
+Arguments: `<person> [source]` — person as in `bid` (avash default, lewis; nobody else, CLAUDE.md
+rule 1); source = `bid` filter arg (default the profile's filter). Background: `apply-run` §3b
+("Generate ahead, apply later", user OK 2026-11-22; asked again 2026-11-29 "Build first and after
+finishing building start auto-apply").
+
+Batch mode comes from the user here (rule 3): this skill **is** the user's instruction to run
+Generate, then Generate + Apply. Allow auto submit still comes from `profiles/<id>.md`, never changed.
+
+## Phase 0 — preflight
+1. `browser-connect` (bind profile, build probe) and `apply-run` §1–2 if the session is new
+   (settings, Load from sheet, queue review, wait for the user's **go** — rule 4). Mid-session
+   (queue already reviewed / running) → skip to step 2.
+2. Batch running mid-row → wait for the next pause (`node scripts/wait-bot.js <person> 60`,
+   run_in_background). A paused row being finished by a subagent → let it finish first (tell it not
+   to press Start), so Start doesn't re-run that row and navigate its tab away.
+
+## Phase 1 — build
+1. Bot window: click **Generate** (`#batchModeGenerate`, snapshot to file + grep for the uid).
+   Verify with `scripts/cdp/bot-state.js` → `mode: "generate"`.
+2. Click **Start** (`#batchStart`). Pre-check and duplicate skips run in this mode too.
+3. `cli.js status "<Person> · build phase · <done>/<pending> built"` (no `#row`: queue-wide).
+4. Wait with `node scripts/wait-bot.js <person> 60` in the background — zero model calls while it
+   builds. On each wake:
+   - `Batch complete` → Phase 2.
+   - A generation error / ChatGPT stall → `browser-connect` recovery row (reload ChatGPT tab, RDP
+     check), then Start again. Same failure 3× → `#batchSkip` at the pause, note it, Start.
+   - Rate limit → stop and tell the user.
+   - Still running → update the status line only if the built count moved; wait again.
+   Built rows show `done`; check a couple of folders have `jd.txt`, `*_Resume.pdf`,
+   `*_Cover Letter.pdf`.
+
+## Phase 2 — auto-apply
+1. Click **Generate + Apply** (`#batchModeApply`); verify `mode: "apply"` and `submit` = the profile
+   value. Reload nothing (no code change).
+2. Click **Start**. The bot applies the `done` backlog from saved folders (no new ChatGPT build),
+   Workday → Greenhouse → Lever → Ashby → Dice → hosted Indeed/Jobgether → hand-offs last.
+3. Loop as `apply-run` §3: wait-bot in the background; each pause → one subagent with
+   `templates/handoff-brief.md` (it closes the row and presses Start); CAPTCHA / question rows are
+   parked "On hold - Q<n>" with the tab open. Fresh session about every 10 hand-off rows (Q16 B).
+4. `Batch complete` → `apply-run` §4–5 (verify, run log, close).
+
+## Log
+Run log `runs/<date>-<id>.md`: one line at the switch to Generate, at Batch complete (built /
+skipped / errors), at the switch to Generate + Apply, then rows as usual.
