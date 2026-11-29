@@ -239,3 +239,11 @@ custom selects = `<id>-edit` combobox, options `[role=option]` id `<q>-<VALUE>-I
 `button.btn-submitApplication` (a breadcrumb toggle has the same text). Done = submitConfirm.asp "Your application has been
 submitted." It then offers an optional SolveTalent questionnaire (personality test) — the person's own, not Claude's.
 Mutual of Omaha emails a "Next Step: Online Questionnaire" later; mention it in the result.
+
+## Paycom (paycomonline.net/v4/ats) — 2026-11-29, Waterford.org #88 via Built In
+- Guest pre-form = "Getting You Started" modal (Legal First/Last Name, Email, Confirm Email, phone +1, SMS opt-in)
+  → "Continue To Application" fires an **hCaptcha** challenge → user (CAPTCHA rule). If the challenge expires or
+  closes, the modal clears every field.
+- The modal inputs sit inside an `aria-hidden="true"` wrapper: take_snapshot doesn't list them and the bot panel only
+  sees the SMS radios. Ids: `#firstName`, `#lastName`, `#email`, `#confirmEmail`, `#candidate-primary-phone-field`;
+  SMS radios `name="candidate-primary-phone-message-opt-in-field"`. Workaround: focus via JS, then type_text.
