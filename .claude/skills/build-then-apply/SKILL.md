@@ -31,7 +31,8 @@ Generate, then Generate + Apply. Allow auto submit still comes from `profiles/<i
    - `Batch complete` → Phase 2.
    - A generation error / ChatGPT stall → `browser-connect` recovery row (reload ChatGPT tab, RDP
      check), then Start again. Same failure 3× → `#batchSkip` at the pause, note it, Start.
-   - Rate limit → stop and tell the user.
+   - Rate limit → let the bot cool down and retry (Codex; user 2026-11-29). Stalled / no progress → restart it
+     yourself (reload ChatGPT tab, RDP check, Start) without asking the user (user, 2026-11-29).
    - Still running → update the status line only if the built count moved; wait again.
    Built rows show `done`; check a couple of folders have `jd.txt`, `*_Resume.pdf`,
    `*_Cover Letter.pdf`.
