@@ -41,6 +41,8 @@ async function tick() {
   return null;
 }
 (async () => {
+  // The old 'Batch paused' status lingers a few seconds after Start → first check after 30 s (2026-11-29).
+  if (!MSG_ONLY) await new Promise((res) => setTimeout(res, 30000));
   for (;;) {
     const why = await tick();
     const waitedMin = Math.round((Date.now() - t0) / 60000);
