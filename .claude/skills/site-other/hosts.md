@@ -223,3 +223,7 @@ Returning candidate: "Use Profile from <date>" vs "Upload Resume" → upload the
 the old profile had "relative/friend employed here = Yes" pre-checked → "Not Applicable". Checkboxes ignore the click tool →
 click the label by script. Steps 1–4 aren't clickable (Back/Next). Cover letter: upload in section 1. Veteran: "Not a Protected
 Veteran". Done = my-profile "Thank you for your job application." + the job under My Applications with today's "Applied on".
+Gallagher (2026-11-29, #44, tenant `usjobs-ajg`): the jobs.ajg.com (Jibe) "Send message" stop is the **talent-community form,
+not an application** — never send it; the posting's Apply goes to `usjobs-ajg.icims.com/jobs/<id>/login`. "I accept"
+(`#accept_gdpr` in the content iframe) needs a DOM `.click()`. Invisible hCaptcha after Next (iframe hidden at top -9999,
+Next disappears) → CAPTCHA, alert the user at once. Third iCIMS hCaptcha of the day (CTG, TISTA, Gallagher).
