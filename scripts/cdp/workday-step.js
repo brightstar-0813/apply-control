@@ -12,6 +12,7 @@ async () => {
     let val;
     if (inp && /radio|checkbox/.test(inp.type)) val = [...el.querySelectorAll('input')].filter(i => i.checked).map(i => (i.labels?.[0]?.textContent || i.closest('div')?.textContent || 'on').trim().slice(0, 25)).join(',');
     else if (inp?.type === 'file') val = [...el.querySelectorAll('[data-automation-id=file-upload-item-name]')].map(f => f.textContent.trim()).join(';');
+    else if (inp?.type === 'password') val = inp.value ? '(filled)' : '';
     else if (btn) val = btn.textContent.trim();
     else val = inp?.value;
     out.push(`${req ? '*' : ''}${lab} = ${String(chips || val || '').slice(0, 50)}`);
