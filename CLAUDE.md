@@ -27,7 +27,10 @@ EEO values. Session logs go in `runs/`.
 
 ## Token economy
 
-Browser output is the main cost. Poll and inspect with `bot-operate` scripts A–D
+Real cost = model calls × context size (measured 2026-11-29: ~2,000 calls × ~450k context per
+session; tool output is minor). Fewer calls, smaller context: `wait-bot.js` instead of polls,
+snapshots to a file + grep, hand-off rows in a subagent (`apply-run` §3), `#<row>` in every
+`cli.js status` so the dashboard's *Tokens per apply* table books each row. Poll and inspect with `bot-operate` scripts A–D
 (`scripts/cdp/*.js` via `evaluate_script` `sourcePath`, < 1k tokens)
 instead of `take_snapshot` (5–30k) or screenshots; snapshot only when you need uids to act.
 Screenshots only for CAPTCHA alerts. Pace polls to the work (2–3 min while generating). Read

@@ -98,7 +98,11 @@ the Stop hooks relay to both. Terminal messages still work too.
      sentence>` | `blocked: <why + tab state>` | `question: <Q text + options>`". Main session then
      does 4–6 itself (Mark applied, close tabs, Start). Post `cli.js status "… #<row> …"` first so
      the subagent's tokens book to that row. Compare rows on the *Tokens per apply* table and
-     record the result here.
+     record the result here. **Scope (user Q2, 2026-11-29): all hand-off rows**, including login
+     walls / sign-ups / email codes (the subagent handles them per rule 6) and CAPTCHA rows (the
+     subagent takes the screenshot, returns `question:`; main session posts the `Q<n>` alert).
+     The subagent may read the person's **Outlook tab** for verification links / codes (user Q4,
+     2026-11-29; read-only as rule 6) — give it the Outlook `pageId` in the brief.
    - **Can't finish** (CAPTCHA, login, MFA, closed job) → `blocker-fix`. To move on without
      applying: `#batchStart` again (second attempt exhausts the row) or `#batchSkip`.
    - **External Indeed**: bot fills, never submits; finish on the employer site if allowed, then Mark applied.
