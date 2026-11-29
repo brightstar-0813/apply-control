@@ -9,7 +9,7 @@ that Chrome profile). The agent reads it live at bind time. No passwords or toke
 |-----------------|-------|
 | Bot profile id | see `profiles/index.md` |
 | Chrome profile (name in Chrome's profile menu) | |
-| AI engine | ChatGPT / Claude |
+| AI engine | Codex (default, user 2026-11-29) / ChatGPT / Claude |
 | Jobs source | Google Sheet / CSV |
 | Jobs sheet URL | |
 | Capture tab | e.g. `US-SF-Jobs` |
