@@ -36,7 +36,7 @@ description: How to apply on Indeed (indeed.com, smartapply.indeed.com) with Bri
 - SmartApply text: native value setter + InputEvent; radios `.click()` by id (`single-select-question-*`). Self-ID dropdowns are
   role=dialog lists (ethnicity multi-select) — click the innermost option text.
 - `/form/post-apply` may show only the "Employers can find you" card → confirm-check false. Don't reload viewjob right after
-  (Cloudflare check). Confirm via Outlook (Indeed receipt) or My Jobs → Applied before Mark applied.
+  (Cloudflare check). Confirm via the viewjob "Applied" badge (reload later, not right after submit), Outlook receipt, or My Jobs → Applied before Mark applied (#32 badge showed ~1 h later; no receipt mail).
 - Lakarya #34: post-apply text "Your application has been submitted!" — confirm-check.js matches it since 11-29 (regex
   `application (was |has been )?(received|submitted|sent)`). `form-summary.js` reports captcha:true on SmartApply because of the
   invisible reCAPTCHA Enterprise badge — not a real challenge. Review page has an optional SMS consent box → profile's SMS value.
