@@ -182,3 +182,8 @@ Job page `/jobs/<id>/<slug>/job`; the form lives in `iframe#icims_content_iframe
 `contentDocument`). Apply = `/jobs/<id>/<slug>/login` → Email + "I accept" → Next. Granicus (2026-11-23, Avash #95):
 Next opened an **hCaptcha** challenge (320×400 iframe inside the content iframe) → human-only: `Q<n>` + screenshot, leave
 the tab, park the row. Reyes (#91): iCIMS shows the real location ("US-IL-Rosemont") even when Himalayas says remote.
+CTG (2026-11-29, Avash #79, tenant `usjobs-ctg` — prefix varies): **hCaptcha again on email + Next → expect one on every new
+iCIMS login; alert the user at once, don't spend calls first.** Jobgether links land on `/jobs/<id>/login` (bot: "No application
+form found"). Location without leaving the tab: `fetch('/jobs/<id>/job?in_iframe=1')` → dataLayer `job.location` / `job.company`
+("Remote, United States") + the JobPosting "Location:" line. Panel Autofill only ticks the privacy box here; Email needs `fill_form`
+(textbox "Email" in the content iframe).
