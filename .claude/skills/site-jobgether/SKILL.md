@@ -59,3 +59,9 @@ employer form shows it. At queue review or any pause, from a `jobgether.com` tab
 and **Remove** rows whose regions don't include the United States (410 = listing gone). Read-only on Jobgether;
 never click AUTO APPLY / sign up. In All Media's Breezy forms also show the truth: required
 "Which location are you applying for" lists only LATAM countries.
+
+## Breezy HR (*.breezy.hr) — 2026-11-29 (Gaggle #126)
+- AngularJS form: Full Name = `cName` (no label; bot fills it since 39cfa74), SMS consent = unlabeled checkbox after Phone.
+- Radios: click the label text. `form-summary.js` lists empty radio groups by their option labels — read the parent's first
+  line for the question. Option spellings vary inside one form ("3+" / "3 +" / "No expeience").
+- EEO radios include "I don't wish to answer" → always the profile value. Success = `<job>/apply/submitted` "Application Submitted".
