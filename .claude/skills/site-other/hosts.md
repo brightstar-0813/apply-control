@@ -193,3 +193,9 @@ Recognise by `resumator-*` ids (no applytojob.com host). Resume upload: the "Att
 unhide the parent chain of `#resumator-resume-value` by script, snapshot, `upload_file` on button "Resume*", dispatch change.
 Required = "*" in the label only (inputs have required=false). Yes/No pairs `resumator-checkbox-<qid>-1|2` differ per form —
 read each label. The form can end in a reCAPTCHA v2 "Human Check" → user (Q + screenshot).
+
+## Gusto (jobs.gusto.com) — 2026-11-29 (Sertus #35)
+Indeed "Apply on company site" → indeed.com/onboarding?…continue=thirdpartysignin → jobs.gusto.com/postings/<slug>; form at
+`<posting>/applicants/new`. One page, no login, no CAPTCHA; plain `job_applicant[...]` names; file inputs take upload_file.
+Long answers are `<input>` (answers_attributes[n][text]) — native setter + input/change. Success: `/applicants` "Your application was submitted".
+Indeed may list the employer as "Company" (placeholder) — the Gusto page names the real one.
