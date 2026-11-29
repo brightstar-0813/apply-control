@@ -71,3 +71,12 @@ Done = "Thank You! We have received your application." (Tripoint #75, Avash)
 - Opens on the job details; the form appears only after **"I'm interested"** → the bot reports
   "No application form found". Eligibility = the **"Job Location"** field under Job Information
   (`document.body.innerText`, no snapshot); the company name in the title ("… India Pvt Ltd") is not the job location (#38 Exavalu = Canada remote → skipped).
+
+## Workable (apply.workable.com) — 2026-11-29
+- Bot pauses "No application form found" on the job page → open `<job url>/apply/` directly; the panel
+  Autofill loads there and fills most fields incl. the resume (Katmai #80).
+- Custom-question radios / checkboxes ignore fill_form / input clicks → click the **label text** (EEO radios:
+  the heading next to them). Date MM/DD/YYYY: focus by script, then `type_text`.
+- After Submit, `?success` shows an optional EEO survey **pre-set to "I don't wish to answer"** → change to the
+  person's real values (CLAUDE.md rule 5), then "Submit survey".
+- Clearance radio sets None / Secret / TS / TS-SCI: Public Trust holders pick **None**.
