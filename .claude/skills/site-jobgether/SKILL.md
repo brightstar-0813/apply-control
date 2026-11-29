@@ -19,6 +19,11 @@ Ashby) → bot submits. Anything else (Paylocity, Breezy, custom) → bot fills,
 ## Review before Start (most Jobgether rows are not US roles)
 - Read each JD's location line: "100% Remote from **LATAM**", "Remote – **India**" (US shift on IST),
   "remote from LATAM" → remove for US-based people. Check before building files.
+- **One call for the whole queue (2026-11-29):** `evaluate_script` on the bot page with
+  `sourcePath: C:\apply-control\scripts\cdp\jobgether-geo.js` → `row|company|country counts`.
+  Mostly Portugal / Europe / Poland / LATAM / India with ~1 "United States" → non-US, remove
+  (11-29: #14/#17 Movilges = Portugal, Portuguese posting; #15 EPAM = Europe/Poland). Run it at
+  queue review — the bot's pre-check misses these.
 - Same company + same requisition number in several rows (e.g. In All Media 2151/2152/2155) →
   keep one.
 - Non-engineering titles (Product Manager, QA/AQA) → remove for SF developer tracks.
