@@ -110,7 +110,7 @@ the Stop hooks relay to both. Terminal messages still work too.
 3. Every blocker → `blocker-fix` (fix now, then fix for next time, then log).
    **Repeats (2026-11-17):** a fresh Load from sheet can bring back rows applied in earlier runs (#191 = #27, #216 = #44,
    #257 = #205). At each pause, grep `runs/*.md` for the company and search the person's Outlook
-   ("Thank you for applying", "received your application") before applying; same title (Avash: same company, any title — user Q10 2026-11-29) already applied → Mark skipped
+   ("Thank you for applying", "received your application") before applying; same company, any title (Avash + Lewis — user Q10 2026-11-29) already applied → Mark skipped
    "already applied <date>". While paused, also remove pending repeats / non-US rows (Remove is disabled while running).
    **Skip only at a pause**: `#batchSkip` during generation leaves the ChatGPT chat on the skipped job and the next row's
    cover letter can fail (#266).

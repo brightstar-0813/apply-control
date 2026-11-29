@@ -32,8 +32,8 @@ session gives you, then grep the file. Prefer one `fill_form` over many `fill` c
 **Login / sign-up / email code:** create accounts with the profile email; passwords only via the
 bot's in-page **Autofill** panel button (never type, read or log one). Verification mail → the
 person's Outlook tab, read-only (never send / reply / delete / move). First search Outlook for the
-company: an "Application received / Thank you for applying" mail for that company (any title — user Q10,
-2026-11-29; Avash) = already applied → Mark skipped, `skipped: already applied <company> <date>`.
+company: an "Application received / Thank you for applying" mail for that company (any title, Avash + Lewis — user Q10,
+2026-11-29) = already applied → Mark skipped, `skipped: already applied <company> <date>`.
 
 **Site skill:** read only the sections of `c:\apply-control\.claude\skills\site-<name>\SKILL.md`
 that match what you see.

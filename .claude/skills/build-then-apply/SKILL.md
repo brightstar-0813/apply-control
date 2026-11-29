@@ -40,7 +40,7 @@ Generate, then Generate + Apply. Allow auto submit still comes from `profiles/<i
 0. **Repeat sweep first** (Remove / Mark skipped are disabled while the batch runs, so do it here):
    read `job_queue` (read-only) for non-applied rows whose normalized company matches an applied
    row (ignore the blank-employer placeholder "Company"); Avash: any title = repeat (user Q10,
-   2026-11-29), Lewis: same title only unless the user says otherwise. Also several pending rows at
+   2026-11-29), Lewis too (user 2026-11-29). Also several pending rows at
    one company → keep the best-fit one. **Remove** pending repeats (row trash) or **Mark skipped**
    built ones ("already applied <company>, other title"); wait 2–3 s for the re-render between
    clicks, re-snapshot. Tell the user the list in the status line. Bot ≥ 018d1dc does this itself when
