@@ -1,19 +1,25 @@
 'use strict';
 // Wait until a person's bot batch stops running (paused / complete / offline), then print why and exit.
-// Read-only: polls Mission Control's /cli/bots. Usage: node scripts/wait-bot.js <person> [maxMinutes=9]
-// Keep maxMinutes under the shell tool's 10-minute limit and call it again while it prints "still running".
+// Also stops when the user sends a dashboard message (read it with `cli.js wait --timeout 1`), so ONE
+// background wait covers both wake-up sources. Read-only: polls Mission Control's /cli/bots + /cli/state.
+// Usage: node scripts/wait-bot.js <person> [maxMinutes=9]. Run with run_in_background: up to 60 is fine
+// there (fewer idle wake-ups = fewer model calls); in the foreground keep it under 10.
 const config = require('../dashboard/lib/config');
 const cfg = config.load();
 const who = new RegExp(process.argv[2] || 'avash', 'i');
 const MAX_MIN = Number(process.argv[3] || 9);
 const t0 = Date.now();
-let offlineSince = 0, last = '', counters = null;
+let offlineSince = 0, last = '', counters = null, notRunning = 0;
 async function tick() {
   let bots;
   try {
     const r = await fetch(`http://127.0.0.1:${cfg.port}/cli/bots`, { headers: { 'X-Hook-Token': cfg.hookToken } });
     bots = await r.json();
   } catch (e) { last = 'dashboard unreachable: ' + e.message; return null; }
+  try {
+    const st = await (await fetch(`http://127.0.0.1:${cfg.port}/cli/state`, { headers: { 'X-Hook-Token': cfg.hookToken } })).json();
+    if (st.pendingMessages > 0) return 'dashboard message waiting (read: node dashboard/cli.js wait --timeout 1)';
+  } catch { /* state optional */ }
   const b = bots.find((x) => who.test(String(x.person) + String(x.label)));
   if (!b || !b.online) {
     offlineSince = offlineSince || Date.now();
@@ -25,7 +31,10 @@ async function tick() {
   const cooling = /Cooling down/i.test(st); // its text contains "rate-limit protection"
   if (/Batch paused|Batch complete/i.test(st)) return st;
   if (!cooling && /rate.?limit|too many requests/i.test(st)) return st;
-  if (bt.paused || (bt.running === false && !cooling)) return 'batch not running: ' + st;
+  if (bt.paused) return 'batch paused: ' + st;
+  // running=false flickers between steps (11-29: 'Apply: apply.workable.com …') → need 2 ticks in a row
+  notRunning = bt.running === false && !cooling ? notRunning + 1 : 0;
+  if (notRunning >= 2) return 'batch not running: ' + st;
   return null;
 }
 (async () => {

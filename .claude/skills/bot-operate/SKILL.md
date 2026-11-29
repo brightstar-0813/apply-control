@@ -27,7 +27,7 @@ scripts below return < 1k. Rules:
   `filePath: <scratchpad>/<tab>.snap.txt`, then `grep -n -i "load from sheet\|button \"Start"` on it.
   The bot window snapshot is ~95 KB (≈24k tokens) inline; the grep is ~100. Re-grep the same file
   for more uids until the page changes. Inline snapshots only for a form you must read as a whole.
-- **Waiting on the batch costs no model calls:** `node scripts/wait-bot.js avash 9` (background)
+- **Waiting on the batch costs no model calls:** `node scripts/wait-bot.js avash 60` (run_in_background; one wait covers batch pauses AND dashboard messages — no separate `cli.js wait`)
   returns only when the batch pauses / completes / goes offline. Prefer it over script-A polling.
 
 **Where the tokens go (measured 2026-11-29 over 3 past sessions):** ~2,000 model calls per session,
