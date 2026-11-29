@@ -130,7 +130,7 @@ prompt "/bid avash all — resume from runs/<date>-<id>.handover.md").
 The bot only builds files. If the user wants applications anyway, use each done row's **Apply**
 (note: non-hosted rows are marked Applied when opened), run the Autofill panel, submit only if allowed.
 
-**Generate ahead, apply later (user OK 2026-11-22):** run the whole queue in **Generate** (e.g.
+**Generate ahead, apply later (user OK 2026-11-22; skill `build-then-apply`):** run the whole queue in **Generate** (e.g.
 overnight; pre-check and duplicate skips run here too), then switch to **Generate + Apply** and
 Start: the bot's backlog applies every `done` row from its saved folder (no new ChatGPT build),
 self-submit sites first, hand-offs last. A row whose files already exist in its own folder is

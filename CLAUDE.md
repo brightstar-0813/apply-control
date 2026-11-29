@@ -13,6 +13,7 @@ bank, bot code, or skill) and records what it learned.
 | Attach to Chrome, bind the profile, reload the extension | `browser-connect` |
 | Popup controls, cheap state reads (scripts A–D) | `bot-operate` |
 | Run an apply session end to end | `apply-run` |
+| Build the whole queue first (Generate), then auto-apply (Generate + Apply) | `build-then-apply` |
 | `/bid <person> <source> [cap]`, `/<person>-<source>-bid [cap]` (avash/lewis × dice, greenhouse, workday, builtin, himalayas, jobright, other, all) | `bid` |
 | Avash + Lewis in parallel — **on hold (user): run them one after the other** | `apply-run/parallel.md` |
 | Something blocked an application | `blocker-fix` |
