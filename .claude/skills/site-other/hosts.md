@@ -205,3 +205,11 @@ groups start with a hidden input of the same name → select `input[type=radio|c
 Fastest Gusto route: the company board `jobs.gusto.com/boards/<company-slug-uuid>` ("Careers at <Company>" on any posting) lists
 every opening (Sertus: …/boards/sertus-solutions-llc-6f3b344d-4e0e-4319-a318-6f012cd40232). `site:jobs.gusto.com` searches find nothing.
 fill_form handles Gusto radios / checkboxes / long inputs.
+
+## Oracle HCM candidate experience (*.fa.*.oraclecloud.com) — 2026-11-29 (Alithya #42)
+Panel Autofill passes the email/terms step; OTP from "<Co> Careers" "Confirm your identity" (type into box 1 → fills all 6).
+Returning candidate: "Use Profile from <date>" vs "Upload Resume" → upload the row's resume to "Import your profile from resume"
+→ quick fixes (Address, Degree) → "You're all set". **Re-check every reused section** (click its name → /apply/section/N):
+the old profile had "relative/friend employed here = Yes" pre-checked → "Not Applicable". Checkboxes ignore the click tool →
+click the label by script. Steps 1–4 aren't clickable (Back/Next). Cover letter: upload in section 1. Veteran: "Not a Protected
+Veteran". Done = my-profile "Thank you for your job application." + the job under My Applications with today's "Applied on".
