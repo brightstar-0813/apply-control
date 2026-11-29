@@ -108,7 +108,7 @@ External Indeed is never auto-submitted.
 - Manual bid: `#toggleManualPanel`, `#jobTitle #companyName #jdLink`.
 - Indeed grab: `#indeedGrabApply`, `#indeedGrabOnly`.
 - Person: `#profileSelect`; inline editor `#inlineProfileSelect #inlineRoleTrackSelect`, `#inlineProfileSave`.
-- AI engine: `#aiProviderChatgpt #aiProviderClaude #aiProviderClaudeApi #aiProviderOpenai`.
+- AI engine: `#aiProviderChatgpt #aiProviderClaude #aiProviderClaudeApi #aiProviderOpenai #aiProviderCodex`. **Default Codex** (unset `ai_provider` → Codex, bot 39bc54e, user 2026-11-29, all profiles); a Codex build failure falls back to the ChatGPT tab for that row only (f9f06f4; row gets a "ChatGPT" badge, `codexFallback: true`; Codex rate limits do not fall back). Same-company skip: `#skipSameCompanyToggle` (018d1dc).
 - Settings tab: `#spreadsheetUrl #sheetsWebAppUrl #sheetTabName`, pacing `#chatgptJobGapSec #chatgptHardPauseHits`, Slack.
 - In-page Autofill panel: `[data-brightstar-autofill-panel]` on supported hosts — fills from
   profile + Q&A bank, uploads the row's PDFs, lists unanswered required questions (script C reads it).
