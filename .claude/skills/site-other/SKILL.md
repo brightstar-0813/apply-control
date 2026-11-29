@@ -66,3 +66,8 @@ the **currency** button → "United States Dollar ( USD )" or Next fails. Cert q
 the combobox per pick; unlisted certs → "Other Salesforce certification"). Self-ID may be prefilled from an
 earlier ADP profile — verify, never tick "I decline". Final step: e-sign checkbox **and** typed full name.
 Done = "Thank You! We have received your application." (Tripoint #75, Avash)
+
+## Zoho Recruit (*.zohorecruit.in / .com) — 2026-11-29
+- Opens on the job details; the form appears only after **"I'm interested"** → the bot reports
+  "No application form found". Eligibility = the **"Job Location"** field under Job Information
+  (`document.body.innerText`, no snapshot); the company name in the title ("… India Pvt Ltd") is not the job location (#38 Exavalu = Canada remote → skipped).

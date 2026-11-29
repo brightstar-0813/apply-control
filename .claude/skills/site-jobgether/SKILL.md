@@ -23,7 +23,10 @@ Ashby) → bot submits. Anything else (Paylocity, Breezy, custom) → bot fills,
   `sourcePath: C:\apply-control\scripts\cdp\jobgether-geo.js` → `row|company|country counts`.
   Mostly Portugal / Europe / Poland / LATAM / India with ~1 "United States" → non-US, remove
   (11-29: #14/#17 Movilges = Portugal, Portuguese posting; #15 EPAM = Europe/Poland). Run it at
-  queue review — the bot's pre-check misses these.
+  queue review — the bot's pre-check misses these. **Weak signal:** every Jobgether page counts
+  ~17–20 "United States" and ~5 "Canada" from boilerplate, so only a clearly dominant other country
+  is a non-US flag; a US-looking row can still be non-US (#38 Exavalu = Canada, seen only on the
+  employer's Zoho page). The employer page's location field decides.
 - Same company + same requisition number in several rows (e.g. In All Media 2151/2152/2155) →
   keep one.
 - Non-engineering titles (Product Manager, QA/AQA) → remove for SF developer tracks.
