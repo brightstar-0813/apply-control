@@ -165,6 +165,9 @@ function isDashboardCli(tool, input) {
 }
 
 // ---------- hook handling ----------
+function isSubagentCall(p) {
+  return Boolean(p && (p.agent_id || /[\\/]subagents[\\/]/.test(String(p.transcript_path || ''))));
+}
 function pendingContext() {
   const msgs = db.takePending();
   if (!msgs.length) return null;
@@ -178,8 +181,8 @@ function handleHook(body) {
   const p = body.payload || {};
   const ev = p.hook_event_name || body.event;
   const session = p.session_id || null;
-  if (session) db.set('session', session);
-  if (p.transcript_path) db.set('transcript', p.transcript_path);
+  if (session && !isSubagentCall(p)) db.set('session', session);
+  if (p.transcript_path && !isSubagentCall(p)) db.set('transcript', p.transcript_path);
   const headless = !!body.headless;
 
   switch (ev) {
@@ -253,7 +256,9 @@ function handleHook(body) {
         addEvent({ kind: 'tool', session, tool, summary: summarize(tool, input), ok: !failed,
           detail: clip(JSON.stringify({ input, response: typeof resp === 'string' ? clip(redactString(resp), 1500) : undefined }), 4000) });
       }
-      const ctx = pendingContext();
+      // Dashboard messages go to the main session only: a subagent's tool call would swallow them
+      // (11-29: "Q17 …" was delivered into a Workday subagent).
+      const ctx = isSubagentCall(p) ? null : pendingContext();
       return ctx ? { context: ctx } : {};
     }
     case 'Stop': {
