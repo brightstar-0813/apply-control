@@ -199,3 +199,6 @@ Indeed "Apply on company site" → indeed.com/onboarding?…continue=thirdpartys
 `<posting>/applicants/new`. One page, no login, no CAPTCHA; plain `job_applicant[...]` names; file inputs take upload_file.
 Long answers are `<input>` (answers_attributes[n][text]) — native setter + input/change. Success: `/applicants` "Your application was submitted".
 Indeed may list the employer as "Company" (placeholder) — the Gusto page names the real one.
+SimplyHired rows for Gusto postings: SimplyHired "Apply Now" (`/out?r=…`) opens an Indeed sign-in modal → skip it and find the
+`jobs.gusto.com/postings/...` URL via a web search (DuckDuckGo html; e.g. gofractional.com listings carry it). Gusto radio/checkbox
+groups start with a hidden input of the same name → select `input[type=radio|checkbox]` explicitly. Text answers have no maxlength.
