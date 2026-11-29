@@ -42,3 +42,7 @@ description: How to apply on Greenhouse (boards.greenhouse.io, job-boards.greenh
 - Phone **Country** react-select is still left empty by the bot → set "United States +1" (the number reformats after).
 - Location (City) autocomplete lists "West Falls Church" first — pick the exact "Falls Church, Virginia, United States" option.
 - Confirmation = `/confirmation` "Thanks for applying to <Company>!" (confirm-check.js matches it since 11-29).
+
+## Aggregator "remote" that is UK-only (2026-11-29, Everway #82 via SkipTheDrive)
+- The board said plain "Remote"; the Greenhouse header said "Remote- UK", UK right to work, salary in GBP.
+  Read the location line under the title first; GBP salary / "right to work in the UK" = non-US → skip.

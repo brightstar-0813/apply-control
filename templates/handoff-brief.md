@@ -33,7 +33,8 @@ session gives you, then grep the file. Prefer one `fill_form` over many `fill` c
 bot's in-page **Autofill** panel button (never type, read or log one). Verification mail → the
 person's Outlook tab, read-only (never send / reply / delete / move). First search Outlook for the
 company: an "Application received / Thank you for applying" mail for that company (any title, Avash + Lewis — user Q10,
-2026-11-29) = already applied → Mark skipped, `skipped: already applied <company> <date>`.
+2026-11-29) = already applied → Mark skipped, `skipped: already applied <company> <date>`. Outlook search can stay scoped to one folder
+(e.g. Junk) from an earlier search: click "Search in all folders" before trusting "no results".
 
 **Site skill:** read only the sections of `c:\apply-control\.claude\skills\site-<name>\SKILL.md`
 that match what you see.
