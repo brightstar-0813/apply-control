@@ -35,3 +35,10 @@ description: How to apply on Greenhouse (boards.greenhouse.io, job-boards.greenh
 | **Submit application** click does nothing (no error, no code, URL unchanged) on a hand-off tab that has the in-page panel | D | The Brightstar panel floats over the button and takes the click (screenshot shows it). Collapse the panel with its "×" (Collapse to tab), then click Submit → `/confirmation` (FormativGroup, Lewis #75) | 2026-11-19 |
 | FormativGroup (`formativgroup`): Government Cloud hands-on, implementation-partner text, name on the Salesforce certifications, Preferred First Name | A | Lewis: Government Cloud **Yes** (user Q20), partner text = client-side in-house roles, cert name = legal name, salary = low end of the posted range. Req ids: `boards-api.greenhouse.io/v1/boards/formativgroup/jobs`. Check Outlook first: Lewis applied to other FormativGroup titles 10/8 and 10/20 | 2026-11-19 |
 | Nava PBC (`navapbc`): government / residency / on-call questions | A | Answers in `profiles/avash-chapagain.md` (Nava block); salary = low end of the posted range | 2026-11-19 |
+
+## 2026-11-29 (Cycle #206)
+- **EU board ≠ EU job:** job-boards.eu.greenhouse.io can host US-remote roles — read the description's "Location:" line.
+- `form-summary.js` reports react-select fields (Country, City, Degree, Discipline, Yes/No) as empty even when set — check the snapshot before refilling.
+- Phone **Country** react-select is still left empty by the bot → set "United States +1" (the number reformats after).
+- Location (City) autocomplete lists "West Falls Church" first — pick the exact "Falls Church, Virginia, United States" option.
+- Confirmation = `/confirmation` "Thanks for applying to <Company>!" (confirm-check.js matches it since 11-29).
