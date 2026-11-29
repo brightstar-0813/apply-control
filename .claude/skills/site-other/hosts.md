@@ -5,9 +5,11 @@ Single sightings; promote to a `site-<name>` skill when a host repeats (`blocker
 
 ## UKG / UltiPro (`recruiting.ultipro.com`)
 `recruiting.ultipro.com/<tenant>/JobBoard/…/OpportunityDetail`: **Apply now** → `signin-us.ultipro.com`
-(Auth0 log in / **Sign up**: email + password + Continue). The panel's Autofill fills **0**: `detectPageBlocker()` flags
-any non-Workday password field as "sign-in form" before the credential fill runs. Until that is fixed (needs the
-user's OK, since it touches account creation), skip the row and log it. (Frontier Energy, 2026-11-18)
+(Auth0 log in / **Sign up**: email + password + Continue). Accounts are **per tenant** (org in the Auth0 state):
+an account at another UltiPro employer does not sign in here, and "Create or reset your password" sends **no mail**
+for an unknown email. → **Sign up**, then panel Autofill (fills email + password, clicks Continue). Before bot
+`20e2a17` (2026-11-29) the panel clicked the "Already have an account? Log in" link instead (Auth0's submit has
+`value="default"`); reload the extension + the tab if it bounces to /u/login. (Frontier 11-18, Guild Mortgage #43 11-29)
 
 ## UKG careers (`apply.ukg.com`)
 `apply.ukg.com/careers/apply?pid=<id>` (UKG #205, 2026-11-16). One page, no account.
