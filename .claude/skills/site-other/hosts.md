@@ -202,3 +202,6 @@ Indeed may list the employer as "Company" (placeholder) — the Gusto page names
 SimplyHired rows for Gusto postings: SimplyHired "Apply Now" (`/out?r=…`) opens an Indeed sign-in modal → skip it and find the
 `jobs.gusto.com/postings/...` URL via a web search (DuckDuckGo html; e.g. gofractional.com listings carry it). Gusto radio/checkbox
 groups start with a hidden input of the same name → select `input[type=radio|checkbox]` explicitly. Text answers have no maxlength.
+Fastest Gusto route: the company board `jobs.gusto.com/boards/<company-slug-uuid>` ("Careers at <Company>" on any posting) lists
+every opening (Sertus: …/boards/sertus-solutions-llc-6f3b344d-4e0e-4319-a318-6f012cd40232). `site:jobs.gusto.com` searches find nothing.
+fill_form handles Gusto radios / checkboxes / long inputs.
