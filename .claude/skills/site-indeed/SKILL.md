@@ -29,3 +29,11 @@ description: How to apply on Indeed (indeed.com, smartapply.indeed.com) with Bri
 
 ## Notes
 - Keep Indeed volume low and slow — rapid activity triggers anti-automation.
+
+## 2026-11-29 (Fortuna #32)
+- Hosted row paused on **viewjob** "No Next/Submit button detected": "Apply with Indeed" is a React Native Web `<a href="https://smartapply.indeed.com/...">`
+  (no button role) → open its href; the form lives only on smartapply.
+- SmartApply text: native value setter + InputEvent; radios `.click()` by id (`single-select-question-*`). Self-ID dropdowns are
+  role=dialog lists (ethnicity multi-select) — click the innermost option text.
+- `/form/post-apply` may show only the "Employers can find you" card → confirm-check false. Don't reload viewjob right after
+  (Cloudflare check). Confirm via Outlook (Indeed receipt) or My Jobs → Applied before Mark applied.
