@@ -34,3 +34,6 @@ description: How to handle Himalayas (himalayas.app) remote jobs with BrightStar
 - The bot's status "Uploaded … Reached Submit (Apply now)" refers to the Himalayas page — the employer form was **empty**;
   fill it all (panel Autofill first).
 - Outlook search: `?q=` in the URL does not search — type in "Search for email, meetings, files and more." + Enter.
+- **Eligibility first, from the listing's innerText** (before Apply now): "Location requirements" / "<Country> only",
+  ₱ salary or a slug ending `-dayshift-remote` = Philippines-only (D2B #12). A server-side `fetch()` of the listing
+  does NOT contain the location (client-rendered) — read the open tab instead.
