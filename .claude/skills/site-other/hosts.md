@@ -187,3 +187,9 @@ iCIMS login; alert the user at once, don't spend calls first.** Jobgether links 
 form found"). Location without leaving the tab: `fetch('/jobs/<id>/job?in_iframe=1')` → dataLayer `job.location` / `job.company`
 ("Remote, United States") + the JobPosting "Location:" line. Panel Autofill only ticks the privacy box here; Email needs `fill_form`
 (textbox "Email" in the content iframe).
+
+## JazzHR on a custom domain (2026-11-29, Productiv #11: jobs.productiv.team)
+Recognise by `resumator-*` ids (no applytojob.com host). Resume upload: the "Attach resume" link opens no chooser →
+unhide the parent chain of `#resumator-resume-value` by script, snapshot, `upload_file` on button "Resume*", dispatch change.
+Required = "*" in the label only (inputs have required=false). Yes/No pairs `resumator-checkbox-<qid>-1|2` differ per form —
+read each label. The form can end in a reCAPTCHA v2 "Human Check" → user (Q + screenshot).
