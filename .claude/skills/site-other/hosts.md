@@ -277,3 +277,11 @@ Mutual of Omaha emails a "Next Step: Online Questionnaire" later; mention it in 
   — set Asian / Other by hand. Gender / veteran (No = not a protected veteran) / disability / auth / sponsorship OK.
 - Hidden conditional fields (Graduation Date, GPA, Location Preference …) are Crew-only; `form-summary.js` may list
   them, ignore them while hidden.
+
+## Breezy HR (`<company>.breezy.hr/p/<id>/apply`)
+
+- A failed Submit shows nothing on the page (no error, no redirect). Check `list_network_requests` for
+  `POST app.breezy.hr/api/apply/<id>`: **409 "Conflict"** = this email already has an application for the position
+  (e.g. via ZipRecruiter 1-Click Apply, which may leave no Outlook mail) → treat as already applied, Mark skipped
+  "already applied (Breezy 409)". Seen: Proper Expression #138, 2026-11-29.
+- Long custom screeners (HubSpot / Salesforce ratings etc.) — answers in the profile file.
