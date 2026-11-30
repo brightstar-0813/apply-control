@@ -26,6 +26,17 @@ const DEFAULTS = {
     claudePath: null,          // null = newest VS Code extension binary
     cwd: WORKSPACE,
   },
+  mail: {                      // mail lane (lib/mail.js): scheduled mailbox checks in their own headless runs
+    enabled: false,            // schedule on/off (Live tab switch). "Check now" works either way
+    tz: 'America/New_York',
+    times: ['09:00', '13:00', '17:00'],
+    days: [1, 2, 3, 4, 5],     // 0 = Sunday ... 6 = Saturday
+    persons: ['avash', 'lewis'],
+    catchupMinutes: 120,       // a missed slot still runs when the server comes up within this window
+    maxMinutes: 25,            // watchdog: a longer mail run is killed
+    model: null,               // null = Claude Code's default model
+    settingsFile: null,        // null = <workspace>/.claude/settings.mail.json; missing file -> no run
+  },
   gates: [
     { id: 'git-push', enabled: true, label: 'git push', tool: '^(Bash|PowerShell)$', input: 'git\\s+push' },
     { id: 'bot-code', enabled: false, label: 'Edit bot code (C:\\brightstar-bid-bot)', tool: '^(Edit|Write|NotebookEdit)$', input: 'brightstar-bid-bot' },
@@ -39,7 +50,7 @@ function load() {
   ensureDir();
   let cfg = {};
   try { cfg = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')); } catch { /* first run */ }
-  const merged = { ...DEFAULTS, ...cfg, runner: { ...DEFAULTS.runner, ...(cfg.runner || {}) } };
+  const merged = { ...DEFAULTS, ...cfg, runner: { ...DEFAULTS.runner, ...(cfg.runner || {}) }, mail: { ...DEFAULTS.mail, ...(cfg.mail || {}) } };
   if (!Array.isArray(cfg.gates)) merged.gates = DEFAULTS.gates;
   let dirty = false;
   if (!merged.hookToken) { merged.hookToken = crypto.randomBytes(24).toString('hex'); dirty = true; }

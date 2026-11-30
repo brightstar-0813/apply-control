@@ -5,6 +5,8 @@
   ASCII only (Windows PowerShell 5.1).
 #>
 $ErrorActionPreference = 'SilentlyContinue'
+# Mail runs (dashboard mail lane) report through the dashboard only, never through this hook.
+if ($env:BIDBOT_MAIL_RUN -eq '1') { exit 0 }
 $root = Split-Path -Parent $PSScriptRoot
 if (-not (Test-Path (Join-Path $root 'runs\.slack-live'))) { exit 0 }
 # Mission Control up -> it sends a short "Claude needs you" ping with the dashboard link instead

@@ -26,6 +26,11 @@ The user's primary channel (user decision 2026-11-17). Slack stays as a mirror a
   draft answer on the following lines: the first line is shown bold, the rest muted, and
   `(<Person> #<row>)` lets the card show the job title, company, chips and a **Skip this job**
   button (arrives as `Q<n> skip this job` → skip that row and go on).
+- **Mail lane** (`mail-check`): inbox checks run as their own short headless runs, next to an
+  apply session. Their cards are numbered `M<n>` (never `Q<n>`); an answer to an `M<n>` card goes
+  to the next mail run, not to you. `[mail <person>] …` lines in the chat are that run's notes:
+  leave them alone, never answer or act on an `M<n>` from an apply session, and never use the
+  mail window (a second Outlook window that opens and closes by itself).
 - **Headless runs** (phase 4): when the user writes while you're idle, the dashboard resumes the
   last session with `claude -p --resume` and the messages as the prompt. Nobody is at the
   terminal then: ask questions in the final message, never wait for terminal input.

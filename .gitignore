@@ -10,3 +10,5 @@ profiles/*
 runs/*
 !runs/README.md
 .uploads/
+# Mail ledgers, drafts and inbox listings (skill mail-check)
+mail/*

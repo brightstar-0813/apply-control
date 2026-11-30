@@ -65,7 +65,7 @@
     es.addEventListener('open', () => $('conn').classList.add('on'));
     es.addEventListener('error', () => { $('conn').classList.remove('on'); fetch('/api/me').then((r) => r.json()).then((m) => { if (!m.authed) showAuth(m.setupNeeded); }).catch(() => {}); });
     es.addEventListener('state', (e) => { state = JSON.parse(e.data); renderState(); });
-    es.addEventListener('event', (e) => { const ev = JSON.parse(e.data); addEvents([ev], true); if (ev.kind === 'say' || ev.kind === 'user' || ev.kind === 'stop') loadThread(); });
+    es.addEventListener('event', (e) => { const ev = JSON.parse(e.data); addEvents([ev], true); if (ev.kind === 'say' || ev.kind === 'user' || ev.kind === 'stop' || ev.kind === 'mail') loadThread(); });
     es.addEventListener('tokens', (e) => { tokenJobs = JSON.parse(e.data).jobs || []; renderTokens(); });
     es.addEventListener('bots', (e) => { botsData = JSON.parse(e.data).bots || []; renderBots(); if (state) { renderQuestions(); renderOverview(); } });
     es.addEventListener('question', () => notify('New question from the agent', 'Open the dashboard to answer.'));
@@ -99,13 +99,13 @@
     const nq = s.openQuestions.length, na = s.pendingApprovals.length;
     $('badgeInbox').hidden = !nq; $('badgeInbox').textContent = nq;
     $('badgeAppr').hidden = !na; $('badgeAppr').textContent = na;
-    renderQuestions(); renderApprovals(); renderOverview();
+    renderQuestions(); renderApprovals(); renderOverview(); renderMail();
     document.title = (nq + na ? `(${nq + na}) ` : '') + 'Mission Control';
   }
 
   // ---------------- feed ----------------
   const ICON = { tool: '🔧', say: '💬', user: '🧑', prompt: '⌨️', stop: '⏸️', approval: '🛡️', control: '🎛️', runner: '🤖',
-    status: '📍', session: '🟢', delivered: '📨', paused: '⏳', security: '🔒', notify: '🔔', resume: '▶️', subagent: '🧩', hook: '·' };
+    status: '📍', session: '🟢', delivered: '📨', paused: '⏳', security: '🔒', notify: '🔔', resume: '▶️', subagent: '🧩', mail: '✉️', hook: '·' };
   const isRead = (e) => e.kind === 'tool' && /^(Read|Grep|Glob|Read page|List tabs|Wait for|Switch to tab)/.test(e.summary || '') && e.ok !== 0;
 
   function addEvents(list, live) {
@@ -118,7 +118,8 @@
     events.sort((a, b) => b.id - a.id);
     if (events.length > 800) events.length = 800;
     renderFeed();
-    if (live && state) state.lastEventTs = Date.now();
+    // "last action" is the apply agent's: mail-lane lines (lane: 'mail') do not move it
+    if (live && state && list.some((e) => e.lane !== 'mail')) state.lastEventTs = Date.now();
   }
   function renderFeed() {
     const hide = $('hideReads').checked;
@@ -134,16 +135,20 @@
   async function loadThread() {
     const msgs = await api('/api/messages');
     $('thread').innerHTML = msgs.map((m) => `<li class="${m.author}"><div class="bubble">${esc(m.text)}` +
-      `<span class="meta">${m.author === 'user' ? (m.via === 'terminal' ? 'terminal' : (m.delivered_ts ? 'delivered ' + hhmm(m.delivered_ts) : 'queued')) : 'agent'} · ${hhmm(m.ts)}` +
+      `<span class="meta">${m.author === 'user' ? (m.via === 'terminal' ? 'terminal' : (m.delivered_ts ? 'delivered ' + hhmm(m.delivered_ts) : 'queued')) : (m.via === 'mail' ? 'mail agent' : 'agent')} · ${hhmm(m.ts)}` +
       `<button class="del" data-del="${m.id}" title="${m.author === 'user' && !m.delivered_ts ? 'Unsend' : 'Delete'}" aria-label="Delete message">✕</button></span></div></li>`).join('') ||
       '<li class="muted small">No messages.</li>';
     if (!$('tab-inbox').hidden) $('thread').lastElementChild?.scrollIntoView({ block: 'end' });
   }
   // Which job a question is about: "Q3 (Avash #24): ..." -> bot + queue row, when the bot shares it.
+  // Mail cards ("M3 (Avash mail): ...") are about a message, never a queue row: no row, no "Skip this job".
+  const isMailQ = (q) => /^M\d+$/.test(String((q && q.qid) || ''));
   function qContext(q) {
-    const m = String(q.text).match(/^\s*Q\d+\s*(?:\(([^)]*)\))?\s*[:\-–]\s*/);
+    const m = String(q.text).match(/^\s*[QM]\d+\s*(?:\(([^)]*)\))?\s*[:\-–]\s*/);
     const ctx = (m && m[1]) || '';
     const body = (m ? q.text.slice(m[0].length) : q.text).trim();
+    const nl0 = body.indexOf('\n');
+    if (isMailQ(q)) return { ctx, rowNo: null, row: null, mail: true, head: (nl0 < 0 ? body : body.slice(0, nl0)).trim(), rest: nl0 < 0 ? '' : body.slice(nl0 + 1).trim() };
     const rm = ctx.match(/#\s*(\d+)/);
     const rowNo = rm ? Number(rm[1]) : null;
     let bot = botsData.find((b) => { const w = String(b.label || b.person || '').split(/[\s-]+/)[0].toLowerCase(); return w && ctx.toLowerCase().includes(w); });
@@ -165,11 +170,11 @@
           <p class="need-q">${esc(c.head)}</p>
           ${c.rest ? `<p class="need-more">${esc(c.rest)}</p>` : ''}
           ${q.options.length ? `<div class="opts">${q.options.map((o) => `<button class="btn small" data-ans="${esc(o)}">${esc(o)}</button>`).join('')}</div>` : ''}
-          <div class="answer"><textarea rows="2" placeholder="Type your answer here" aria-label="Your answer to ${esc(q.qid || 'the question')}"></textarea>
+          <div class="answer"><textarea rows="2" placeholder="${c.mail ? 'Or type what to change' : 'Type your answer here'}" aria-label="Your answer to ${esc(q.qid || 'the question')}"></textarea>
             <button class="btn primary" data-free="1">Send answer and continue</button></div>
         </div>
         <footer class="need-foot">
-          ${c.rowNo != null ? '<button class="btn small" data-skip="1">Skip this job</button>' : ''}
+          ${c.rowNo != null && !c.mail ? '<button class="btn small" data-skip="1">Skip this job</button>' : ''}
           ${r && r.link ? `<a class="btn ghost small" href="${esc(r.link)}" target="_blank" rel="noopener noreferrer">Open job</a>` : ''}
           <button class="btn ghost small" data-dismiss="1">Dismiss</button>
         </footer>
@@ -266,6 +271,59 @@
       '<th scope="col" class="n" title="input + cache write + output">New</th><th scope="col" class="n" title="cache reads (billed at ~10%)">Cache read</th><th scope="col" class="n">Total</th><th scope="col" class="n">Last</th></tr></thead>' +
       `<tbody>${body}</tbody></table></div><p class="muted small">Booked by the agent's status line at the time of each model call (main session + subagents). Fewer calls and a smaller context = fewer tokens.</p></div>`;
   }
+
+  // ---------------- mail lane (state.mail; separate from the apply agent) ----------------
+  const capName = (p) => String(p || '').replace(/^./, (c) => c.toUpperCase());
+  let mailSaving = false;
+  function renderMail() {
+    const card = $('mailCard'); if (!card) return;
+    const m = state && state.mail;
+    card.hidden = !m; if (!m) return; // older server
+    const tz = m.tz || 'America/New_York';
+    const tzName = tz === 'America/New_York' ? 'ET' : tz;
+    const inZone = (ts) => { try { return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', timeZone: tz }); } catch { return ''; } };
+    const dayOf = (ts) => (new Date(ts).toDateString() === new Date().toDateString() ? 'today' : new Date(ts).toLocaleDateString([], { weekday: 'short' }));
+    if (!mailSaving) $('mailOn').checked = !!m.enabled;
+    let next;
+    if (!m.enabled) next = 'Scheduled checks are off';
+    else if (!m.nextSlot) next = 'No check times configured';
+    else next = `Next check ${dayOf(m.nextSlot)} ${hhmm(m.nextSlot)} (${inZone(m.nextSlot)} ${tzName})`;
+    if (m.held === 'stop') next += ' · held: STOP is on';
+    else if (m.held === 'pause') next += ' · held while paused';
+    if (m.openCards) next += ` · ${m.openCards} draft${m.openCards === 1 ? '' : 's'} waiting for you`;
+    $('mailNext').textContent = next;
+    const queue = m.queue || [];
+    const run = m.running;
+    const parts = [];
+    if (run) parts.push(`Checking ${capName(run.person)}'s mail${run.mode === 'answers' ? ' (your answers)' : ''} since ${hhmm(run.started)}`);
+    if (queue.length) parts.push('queued: ' + queue.map((q) => capName(q.person) + (q.mode === 'answers' ? ' (answers)' : '')).join(', '));
+    $('mailRunning').hidden = !parts.length; $('mailRunning').textContent = parts.join(' · ');
+    $('mailRun').disabled = m.held === 'stop' || !(m.people || []).length;
+    $('mailPeople').innerHTML = (m.people || []).map((p) => {
+      const s = (m.persons || {})[p] || {};
+      const busy = run && run.person === p;
+      let res = 'no check yet', cls = '';
+      if (busy) { res = 'running'; }
+      else if (s.lastEnd) {
+        cls = s.ok ? 'ok' : 'bad';
+        res = `${s.ok ? 'ok' : s.stopped ? 'stopped' : s.timedOut ? 'timed out' : 'failed'} ${hhmm(s.lastEnd)} (${ago(s.lastEnd)})`;
+      }
+      const note = !s.ok && s.error && !busy ? s.error : (s.note || '');
+      return `<li><span class="who">${esc(capName(p))}</span><span class="res ${cls}">${esc(res)}</span>` +
+        `<span class="nt">${esc(note)}</span>${typeof s.cost === 'number' ? `<span class="cost">$${s.cost.toFixed(2)}</span>` : ''}</li>`;
+    }).join('');
+  }
+  $('mailOn').addEventListener('change', async (e) => {
+    const on = e.target.checked; $('mailErr').textContent = ''; mailSaving = true;
+    try { await api('/api/mail', { method: 'POST', body: { action: on ? 'enable' : 'disable' } }); }
+    catch (err) { e.target.checked = !on; $('mailErr').textContent = err.message; }
+    finally { mailSaving = false; renderMail(); }
+  });
+  $('mailRun').addEventListener('click', async () => {
+    $('mailErr').textContent = '';
+    try { await api('/api/mail', { method: 'POST', body: { action: 'run' } }); } // queued runs show in the strip (state event)
+    catch (err) { $('mailErr').textContent = err.message; }
+  });
 
   // ---------------- overview (tiles + breakdown) ----------------
   const BOARDS = [[/dice\.com$/, 'Dice'], [/indeed\.com$/, 'Indeed'], [/builtin/, 'Built In'], [/himalayas\.app$/, 'Himalayas'],
@@ -552,7 +610,7 @@
     if (b.dataset.tab === 'inbox') loadThread();
     window.scrollTo(0, 0);
   });
-  setInterval(() => { if (state) { $('lastAct').textContent = state.lastEventTs ? 'last action ' + ago(state.lastEventTs) : ''; } }, 15000);
+  setInterval(() => { if (state) { $('lastAct').textContent = state.lastEventTs ? 'last action ' + ago(state.lastEventTs) : ''; renderMail(); } }, 15000);
 
   boot();
 })();

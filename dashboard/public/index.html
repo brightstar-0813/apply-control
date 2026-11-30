@@ -59,6 +59,18 @@
       <div id="breakdown"></div>
       <div id="tokens"></div>
 
+      <div id="mailCard" class="card mail" hidden>
+        <div class="mail-head">
+          <h2>Mail</h2>
+          <span id="mailNext" class="muted small"></span>
+          <label class="check small"><input id="mailOn" type="checkbox"> Scheduled checks</label>
+          <button id="mailRun" class="btn small">Check now</button>
+        </div>
+        <p id="mailRunning" class="mail-running small" hidden></p>
+        <ul id="mailPeople" class="mail-people"></ul>
+        <p id="mailErr" class="err small"></p>
+      </div>
+
       <div class="grid2">
         <div class="card">
           <div class="row-between">

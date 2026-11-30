@@ -14,6 +14,7 @@ const { createRunner } = require('./lib/runner');
 const { parseQuestion } = require('./lib/questions');
 const { createBots } = require('./lib/bots');
 const { createSlack } = require('./lib/slack');
+const { createMail } = require('./lib/mail');
 const BOT_ORIGIN = 'chrome-extension://jkhoiaahamddiojkmhhpnnjnkdjiiigj';
 
 let cfg = config.load();
@@ -53,6 +54,7 @@ function stateSnapshot() {
     openQuestions: db.openQuestions(),
     pendingApprovals: db.pendingApprovals(),
     pendingMessages: db.peekPending().length,
+    mail: mail.status(),
   };
 }
 function pushState() { broadcast('state', stateSnapshot()); }
@@ -89,6 +91,27 @@ const runner = createRunner({
   onEvent: (e) => addEvent(e),
   onSession: (id) => { db.set('session', id); pushState(); },
   onExit: (d) => { if (d && d.code) slack.notify('runner-fail', `:warning: *Headless run failed* (exit ${d.code}). Check the dashboard.`, 10 * 60e3); db.set('busy', false); pushState(); setTimeout(maybeWake, 1500); },
+});
+
+// ---------- mail lane (lib/mail.js) ----------
+// Scheduled mailbox checks run in their own headless runs beside the apply agent. Everything of that
+// lane goes through mailEvent: a feed line only, no lastEventTs (the apply agent's idle clock).
+function mailEvent(e) {
+  const id = db.addEvent(e);
+  broadcast('event', { id, ts: Date.now(), ...e, detail: undefined, lane: 'mail' });
+  return id;
+}
+const isMailCard = (q) => /^M\d+$/.test(String((q && q.qid) || ''));
+const mail = createMail({
+  getCfg: () => cfg,
+  db,
+  makeRunner: (hooks) => createRunner({ cfg, label: 'Mail run', baseEnv: { BIDBOT_DASH_RUNNER: null }, ...hooks }),
+  addEvent: mailEvent,
+  slack: createSlack({ getCfg: () => cfg, onEvent: mailEvent }),
+  pushState,
+  broadcast,
+  isStopped: () => S.stopReq,
+  isPaused: () => S.paused,
 });
 
 function wakePrompt(msgs) {
@@ -171,6 +194,7 @@ function pendingContext() {
 
 function handleHook(body) {
   const p = body.payload || {};
+  if (body.lane === 'mail') return mail.handleHook(body);
   const ev = p.hook_event_name || body.event;
   const session = p.session_id || null;
   if (session && !isSubagentCall(p)) db.set('session', session);
@@ -201,7 +225,10 @@ function handleHook(body) {
         addEvent({ kind: 'prompt', session, summary: 'You (terminal): ' + clip(text, 600) });
         db.addMessage('user', clip(text, 4000), true, 'terminal');
         const qm = text.match(/^\s*(Q\d+)\b[\s:,-]*(.*)$/is);
-        for (const q of db.openQuestions()) db.answerQuestion(q.id, qm && q.qid === qm[1].toUpperCase() ? (qm[2] || text).slice(0, 500) : '(answered in terminal)');
+        for (const q of db.openQuestions()) {
+          if (isMailCard(q)) continue; // M<n> cards belong to the mail lane; only the dashboard answers them
+          db.answerQuestion(q.id, qm && q.qid === qm[1].toUpperCase() ? (qm[2] || text).slice(0, 500) : '(answered in terminal)');
+        }
       }
       const ctx = pendingContext();
       pushState();
@@ -412,6 +439,20 @@ async function route(req, res) {
         status: b.state && b.state.status, nowWorking: b.state && b.state.nowWorking, batch: b.state && b.state.batch,
         counters: b.state && b.state.counters })));
     }
+    // Mail lane (the mail agent's own commands; see lib/mail.js)
+    if (p === '/cli/mail-note' && m === 'POST') {
+      const b = await readBody(req);
+      try { return send(res, 200, mail.note({ person: b.person, text: b.text, alert: !!b.alert })); }
+      catch (e) { return send(res, 400, { error: e.message }); }
+    }
+    if (p === '/cli/mail-ask' && m === 'POST') {
+      const b = await readBody(req);
+      try { return send(res, 200, { ok: true, mid: mail.ask({ person: b.person, text: b.text, options: b.options }) }); }
+      catch (e) { return send(res, 400, { error: e.message }); }
+    }
+    if (p === '/cli/mail-answers' && m === 'GET') return send(res, 200, { answers: mail.answers(url.searchParams.get('person')) });
+    if (p === '/cli/mail-ack' && m === 'POST') { const b = await readBody(req); return send(res, 200, { ok: true, n: mail.ack(b.mids) }); }
+    if (p === '/cli/mail-state' && m === 'GET') return send(res, 200, mail.status());
     return send(res, 404, { error: 'not found' });
   }
 
@@ -477,6 +518,19 @@ async function route(req, res) {
     const b = await readBody(req);
     const text = String(b.text || '').trim().slice(0, 4000);
     if (!text) return send(res, 400, { error: 'empty' });
+    // "M7 ..." answers a mail card: it goes to the mail lane's own queue, never to the apply agent.
+    const mq = text.match(/^\s*(M\d+)\b[\s:,-]*(.*)$/is);
+    if (mq && mail.owns(mq[1])) {
+      const mid = mq[1].toUpperCase();
+      const ans = (mq[2] || '').trim() || text;
+      const card = db.questionByQid(mid);
+      if (card) db.answerQuestion(card.id, ans.slice(0, 2000));
+      db.addMessage('user', text, true, 'dashboard');
+      mailEvent({ kind: 'user', summary: 'You (dashboard): ' + clip(text, 600) });
+      if (!mail.onAnswer(card || { qid: mid }, ans, { kick: true })) mailEvent({ kind: 'mail', summary: `${mid} was already handled - your message was not passed on` });
+      pushState();
+      return send(res, 200, { ok: true, mail: true });
+    }
     const qm = text.match(/^\s*(Q\d+)\b[\s:,-]*(.*)$/is);
     if (qm) { const q = db.questionByQid(qm[1].toUpperCase()); if (q) db.answerQuestion(q.id, qm[2] || text); }
     db.addMessage('user', text, false, 'dashboard');
@@ -494,7 +548,10 @@ async function route(req, res) {
     const n = db.clearMessages(); addEvent({ kind: 'control', summary: `You cleared the chat (${n} messages)` }); pushState(); return send(res, 200, { ok: true, n });
   }
   if (p === '/api/questions/dismiss-all' && m === 'POST') {
-    const n = db.dismissAllQuestions(); pushState(); return send(res, 200, { ok: true, n });
+    const mailCards = db.openQuestions().filter(isMailCard);
+    const n = db.dismissAllQuestions();
+    for (const q of mailCards) mail.onAnswer(q, 'Discard', { kick: false }); // a dismissed draft is never sent
+    pushState(); return send(res, 200, { ok: true, n });
   }
   if ((mm = p.match(/^\/api\/questions\/(\d+)\/answer$/)) && m === 'POST') {
     const b = await readBody(req);
@@ -503,13 +560,23 @@ async function route(req, res) {
     const ans = String(b.answer || '').trim().slice(0, 2000);
     db.answerQuestion(q.id, ans);
     const text = `${q.qid || 'Answer'} ${ans}`;
+    if (isMailCard(q)) { // mail lane: own answers queue, no pending message, no wake of the apply agent
+      db.addMessage('user', text, true, 'dashboard');
+      mailEvent({ kind: 'user', summary: 'You answered ' + clip(text, 400) });
+      mail.onAnswer(q, ans, { kick: true });
+      pushState();
+      return send(res, 200, { ok: true, mail: true });
+    }
     db.addMessage('user', text);
     addEvent({ kind: 'user', summary: 'You answered ' + clip(text, 400) });
     deliverToWaiters(); pushState(); setTimeout(maybeWake, 300);
     return send(res, 200, { ok: true });
   }
   if ((mm = p.match(/^\/api\/questions\/(\d+)\/dismiss$/)) && m === 'POST') {
-    db.answerQuestion(Number(mm[1]), '(dismissed)'); pushState(); return send(res, 200, { ok: true });
+    const q = db.openQuestions().find((x) => x.id === Number(mm[1]));
+    db.answerQuestion(Number(mm[1]), '(dismissed)');
+    if (q && isMailCard(q)) mail.onAnswer(q, 'Discard', { kick: false }); // a dismissed draft is never sent
+    pushState(); return send(res, 200, { ok: true });
   }
   if ((mm = p.match(/^\/api\/approvals\/(\d+)$/)) && m === 'POST') {
     const b = await readBody(req);
@@ -524,13 +591,14 @@ async function route(req, res) {
     const b = await readBody(req);
     switch (b.action) {
       case 'pause': db.set('paused', true); addEvent({ kind: 'control', summary: 'You paused the agent' }); break;
-      case 'resume': db.set('paused', false); db.set('stopReq', false); addEvent({ kind: 'control', summary: 'You resumed the agent' }); break;
+      case 'resume': db.set('paused', false); db.set('stopReq', false); addEvent({ kind: 'control', summary: 'You resumed the agent' }); mail.tick(); break;
       case 'stop':
         db.set('paused', false); db.set('stopReq', true);
         if (runner.kill()) addEvent({ kind: 'control', summary: 'You stopped the headless run' });
+        mail.kill(); // STOP also ends the running mail run and drops queued ones
         addEvent({ kind: 'control', summary: 'You pressed STOP - agent will end its turn at its next action' });
         break;
-      case 'clearstop': db.set('stopReq', false); break;
+      case 'clearstop': db.set('stopReq', false); mail.tick(); break;
       case 'markIdle': db.set('busy', false); break;
       default: return send(res, 400, { error: 'unknown action' });
     }
@@ -551,6 +619,25 @@ async function route(req, res) {
     } catch (e) { return send(res, 400, { error: e.message }); }
   }
   if (p === '/api/runner/kill' && m === 'POST') { const ok = runner.kill(); pushState(); return send(res, 200, { ok }); }
+  if (p === '/api/mail' && m === 'GET') return send(res, 200, mail.status());
+  if (p === '/api/mail' && m === 'POST') {
+    const b = await readBody(req);
+    if (b.action === 'enable' || b.action === 'disable') {
+      const on = b.action === 'enable';
+      cfg.mail = { ...cfg.mail, enabled: on };
+      config.save(cfg);
+      if (on) mail.skipDue(); // switching on starts with the next slot; "Check now" is the way to run at once
+      mailEvent({ kind: 'control', summary: `You switched the mail schedule ${on ? 'on' : 'off'}` });
+      pushState();
+      return send(res, 200, { ok: true, mail: mail.status() });
+    }
+    if (b.action === 'run') {
+      const r = mail.run(b.person ? [String(b.person)] : cfg.mail.persons, 'check', 'manual');
+      if (!r.ok) return send(res, 409, { error: r.error });
+      return send(res, 200, { ...r, mail: mail.status() });
+    }
+    return send(res, 400, { error: 'unknown action' });
+  }
   if (p === '/api/settings' && m === 'GET') return send(res, 200, { gates: cfg.gates, runner: { autoWake: cfg.runner.autoWake, enabled: cfg.runner.enabled, permissionMode: cfg.runner.permissionMode } });
   if (p === '/api/settings' && m === 'POST') {
     const b = await readBody(req);
@@ -608,6 +695,9 @@ setInterval(() => {
   }
 }, 60e3).unref();
 
+// Mail lane: every 30 s check for a due slot and start what is queued.
+setInterval(() => { try { mail.tick(); } catch { /* keep the server up */ } }, 30e3).unref();
+
 const server = http.createServer((req, res) => {
   route(req, res).catch((e) => { try { send(res, 500, { error: e.message }); } catch { /* already sent */ } });
 });
@@ -616,4 +706,4 @@ server.listen(cfg.port, '127.0.0.1', () => {
   console.log(`Mission Control on http://localhost:${cfg.port}  (data: ${config.DATA_DIR})`);
   if (!cfg.passwordHash) console.log(`First run: open http://localhost:${cfg.port} on this server and use setup code ${cfg.setupToken}`);
 });
-module.exports = { server, handleHook, db, runner };
+module.exports = { server, handleHook, db, runner, mail };

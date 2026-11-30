@@ -6,7 +6,11 @@ const http = require('node:http');
 const config = require('./lib/config');
 
 const cfg = config.load();
-const HEADLESS = process.env.BIDBOT_DASH_RUNNER === '1';
+// Mail runs (lib/mail.js) are their own lane: the server only writes feed lines for them and never
+// treats them as the apply agent's session, so they are never marked headless.
+const MAIL = process.env.BIDBOT_MAIL_RUN === '1';
+const HEADLESS = !MAIL && process.env.BIDBOT_DASH_RUNNER === '1';
+const LANE = MAIL ? { lane: 'mail', person: process.env.BIDBOT_MAIL_PERSON || null } : {};
 const MAX_HOLD_MS = 29 * 60e3; // settings.json gives PreToolUse 1800 s
 
 function post(body, timeoutMs) {
@@ -43,7 +47,7 @@ async function main() {
   const ev = payload.hook_event_name;
   if (payload.tool_response !== undefined) payload.tool_response = slimResponse(payload.tool_response);
 
-  let r = await post({ event: ev, payload, headless: HEADLESS }, 1500);
+  let r = await post({ event: ev, payload, headless: HEADLESS, ...LANE }, 1500);
   if (!r) return; // dashboard down -> no effect
 
   if (ev === 'PreToolUse') {
@@ -54,7 +58,7 @@ async function main() {
         break;
       }
       await sleep(2000);
-      const next = await post({ event: ev, payload, headless: HEADLESS, polling: true, approvalId: r.approvalId }, 5000);
+      const next = await post({ event: ev, payload, headless: HEADLESS, ...LANE, polling: true, approvalId: r.approvalId }, 5000);
       if (next) r = next; // keep waiting through short server hiccups
     }
     if (r && (r.action === 'allow' || r.action === 'deny')) {
