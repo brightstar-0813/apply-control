@@ -66,7 +66,6 @@
     es.addEventListener('error', () => { $('conn').classList.remove('on'); fetch('/api/me').then((r) => r.json()).then((m) => { if (!m.authed) showAuth(m.setupNeeded); }).catch(() => {}); });
     es.addEventListener('state', (e) => { state = JSON.parse(e.data); renderState(); });
     es.addEventListener('event', (e) => { const ev = JSON.parse(e.data); addEvents([ev], true); if (ev.kind === 'say' || ev.kind === 'user' || ev.kind === 'stop') loadThread(); });
-    es.addEventListener('shot', () => renderShot(true));
     es.addEventListener('tokens', (e) => { tokenJobs = JSON.parse(e.data).jobs || []; renderTokens(); });
     es.addEventListener('bots', (e) => { botsData = JSON.parse(e.data).bots || []; renderBots(); if (state) { renderQuestions(); renderOverview(); } });
     es.addEventListener('question', () => notify('New question from the agent', 'Open the dashboard to answer.'));
@@ -101,16 +100,7 @@
     $('badgeInbox').hidden = !nq; $('badgeInbox').textContent = nq;
     $('badgeAppr').hidden = !na; $('badgeAppr').textContent = na;
     renderQuestions(); renderApprovals(); renderOverview();
-    if (s.shotTs && s.shotTs !== renderShot.last) renderShot();
     document.title = (nq + na ? `(${nq + na}) ` : '') + 'Mission Control';
-  }
-
-  function renderShot() {
-    if (!state || !state.shotTs) return;
-    renderShot.last = state.shotTs;
-    const url = '/api/screenshot?t=' + state.shotTs;
-    $('shot').src = url; $('shot').hidden = false; $('shotLink').href = url; $('noShot').hidden = true;
-    $('shotTime').textContent = hhmm(state.shotTs);
   }
 
   // ---------------- feed ----------------

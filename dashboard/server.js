@@ -20,7 +20,6 @@ let cfg = config.load();
 const db = open(config.DATA_DIR);
 const PUBLIC = path.join(__dirname, 'public');
 const RUNS = path.join(config.WORKSPACE, 'runs');
-const SHOT = path.join(config.DATA_DIR, 'latest-shot');
 
 // ---------- live state ----------
 const S = {
@@ -47,7 +46,6 @@ function stateSnapshot() {
     busy: S.busy, paused: S.paused, stopReq: S.stopReq,
     status: db.get('statusText', ''), statusTs: db.get('statusTs', 0),
     session: db.get('session', null), lastEventTs,
-    shotTs: db.get('shotTs', 0),
     waiting: waiters.size > 0,
     runner: runner.status(),
     runnerCfg: { enabled: cfg.runner.enabled, autoWake: cfg.runner.autoWake, permissionMode: cfg.runner.permissionMode, claudeFound: !!config.findClaude(cfg) },
@@ -126,13 +124,6 @@ createTailer({
     if (ts && ts <= db.get('tailTs', 0)) return;
     if (ts) db.set('tailTs', ts);
     addEvent({ kind: 'say', session: o.sessionId, summary: clip(redactString(text), 4000) });
-  },
-  onImage: (buf, mime, o) => {
-    const ts = Date.parse(o.timestamp || '') || Date.now();
-    if (ts <= db.get('shotTs', 0)) return;
-    fs.writeFileSync(SHOT, buf);
-    db.set('shotTs', ts); db.set('shotMime', mime);
-    broadcast('shot', { ts });
   },
 });
 
@@ -581,10 +572,6 @@ async function route(req, res) {
     cfg.passwordHash = config.hashPassword(b.next); config.save(cfg); db.delAllLogins();
     addEvent({ kind: 'security', summary: 'Dashboard password changed; all devices signed out' });
     return send(res, 200, { ok: true });
-  }
-  if (p === '/api/screenshot') {
-    if (!fs.existsSync(SHOT)) return send(res, 404, 'no screenshot yet');
-    return send(res, 200, fs.readFileSync(SHOT), { 'Content-Type': db.get('shotMime', 'image/jpeg') });
   }
   if (p === '/api/bots' && m === 'GET') return send(res, 200, { bots: bots.list(), commands: bots.COMMANDS });
   if ((mm = p.match(/^\/api\/bots\/([\w-]{6,64})\/command$/)) && m === 'POST') {

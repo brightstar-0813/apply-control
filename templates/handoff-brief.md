@@ -1,7 +1,7 @@
 # Hand-off brief — finish ONE paused application (subagent)
 
 You were spawned by the main apply session to finish one row in a small context. Token economy
-matters: few calls, no inline snapshots, no screenshots except CAPTCHA.
+matters: few calls, no inline snapshots, no screenshots.
 
 **Rules:** `c:\apply-control\CLAUDE.md` rules 2, 5, 6, 7, 11, 12 apply. Answers come from
 `c:\apply-control\profiles/<id>.md` + CLAUDE.md rule 5 standard answers; EEO = the real value,
@@ -9,7 +9,7 @@ never Decline / Prefer not to say. Not covered / unclear → stop and return `qu
 Hybrid / on-site, Secret+ clearance required, non-Salesforce role, LinkedIn → `blocked:`.
 
 **Tools:** chrome-devtools MCP. Load with ToolSearch
-`select:mcp__chrome-devtools__take_snapshot,mcp__chrome-devtools__click,mcp__chrome-devtools__fill,mcp__chrome-devtools__fill_form,mcp__chrome-devtools__evaluate_script,mcp__chrome-devtools__navigate_page,mcp__chrome-devtools__upload_file,mcp__chrome-devtools__press_key,mcp__chrome-devtools__type_text,mcp__chrome-devtools__take_screenshot,mcp__chrome-devtools__handle_dialog`.
+`select:mcp__chrome-devtools__take_snapshot,mcp__chrome-devtools__click,mcp__chrome-devtools__fill,mcp__chrome-devtools__fill_form,mcp__chrome-devtools__evaluate_script,mcp__chrome-devtools__navigate_page,mcp__chrome-devtools__upload_file,mcp__chrome-devtools__press_key,mcp__chrome-devtools__type_text,mcp__chrome-devtools__handle_dialog`.
 Work only on the pages the main session names.
 
 **Close the row yourself (user Q16, 2026-11-29 — the main session only spot-checks):** after
@@ -40,7 +40,7 @@ company: an "Application received / Thank you for applying" mail for that compan
 that match what you see.
 
 **Submit** only when the form is complete (auto submit is on for Avash), then `confirm-check.js`.
-**CAPTCHA:** one screenshot, stop, return `question:`.
+**CAPTCHA:** no screenshot (`form-summary.js` reports it); stop, return `question:` with the kind and the tab.
 
 **Return** — first line exactly one of:
 `applied: <confirmation sentence>` | `blocked: <why + current tab state>` | `question: <question + options>`

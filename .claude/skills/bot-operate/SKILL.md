@@ -21,7 +21,8 @@ scripts below return < 1k. Rules:
 - **Apply form** → script C first; snapshot only the moment you need uids to click/fill, and
   don't re-snapshot after every field (re-snapshot after uploads / step changes only).
 - **Confirmation check** → script D, not a screenshot.
-- **Screenshots** only for a CAPTCHA alert (`Q<n>`) or when layout itself is the question.
+- **Screenshots** only when layout itself is the question. Not for the user and not for CAPTCHA
+  alerts (script C reports the CAPTCHA; the dashboard no longer shows screenshots — user, 2026-11-29).
 - `list_pages` once per bind / after tab changes, not every poll.
 - **Need a uid? Snapshot to a file, grep it** (2026-11-29): `take_snapshot` with
   `filePath: <scratchpad>/<tab>.snap.txt`, then `grep -n -i "load from sheet\|button \"Start"` on it.

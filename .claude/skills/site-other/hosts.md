@@ -185,12 +185,12 @@ Built In "APPLY" can land on the **oneclick** Easy Apply page. Fields are in sha
 finds nothing) — read/fill them from `take_snapshot` uids. `fill_form` works for name / email / confirm email / phone /
 LinkedIn; resume = `upload_file` on the second "Choose a file" button (the first is the autocomplete parser). DATASYS
 (2026-11-23, Avash #88): the upload triggered **DataDome** ("You have been blocked", `geo.captcha-delivery.com`) +
-"Cannot upload resume" → bot protection = human-only: alert (`Q<n>` + screenshot), leave the tab, park the row.
+"Cannot upload resume" → bot protection = human-only: alert (`Q<n>`), leave the tab, park the row.
 
 ## iCIMS (`careers-<tenant>.icims.com`)
 Job page `/jobs/<id>/<slug>/job`; the form lives in `iframe#icims_content_iframe` (same-origin: read it via
 `contentDocument`). Apply = `/jobs/<id>/<slug>/login` → Email + "I accept" → Next. Granicus (2026-11-23, Avash #95):
-Next opened an **hCaptcha** challenge (320×400 iframe inside the content iframe) → human-only: `Q<n>` + screenshot, leave
+Next opened an **hCaptcha** challenge (320×400 iframe inside the content iframe) → human-only: `Q<n>`, leave
 the tab, park the row. Reyes (#91): iCIMS shows the real location ("US-IL-Rosemont") even when Himalayas says remote.
 CTG (2026-11-29, Avash #79, tenant `usjobs-ctg` — prefix varies): **hCaptcha again on email + Next → expect one on every new
 iCIMS login; alert the user at once, don't spend calls first.** Jobgether links land on `/jobs/<id>/login` (bot: "No application
@@ -202,7 +202,7 @@ form found"). Location without leaving the tab: `fetch('/jobs/<id>/job?in_iframe
 Recognise by `resumator-*` ids (no applytojob.com host). Resume upload: the "Attach resume" link opens no chooser →
 unhide the parent chain of `#resumator-resume-value` by script, snapshot, `upload_file` on button "Resume*", dispatch change.
 Required = "*" in the label only (inputs have required=false). Yes/No pairs `resumator-checkbox-<qid>-1|2` differ per form —
-read each label. The form can end in a reCAPTCHA v2 "Human Check" → user (Q + screenshot).
+read each label. The form can end in a reCAPTCHA v2 "Human Check" → user (`Q<n>`).
 
 ## Gusto (jobs.gusto.com) — 2026-11-29 (Sertus #35)
 Indeed "Apply on company site" → indeed.com/onboarding?…continue=thirdpartysignin → jobs.gusto.com/postings/<slug>; form at

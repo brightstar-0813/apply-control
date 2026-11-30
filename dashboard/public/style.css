@@ -101,8 +101,6 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); ou
 .chip.on { border-color: var(--accent); color: var(--accent); }
 #btnRun { margin-top: 8px; width: 100%; }
 
-#shot { width: 100%; border-radius: 8px; border: 1px solid var(--border); display: block; }
-
 /* feed */
 .feed, .thread, .list { list-style: none; margin: 0; padding: 0; }
 .feed li { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; padding: 7px 0; border-top: 1px solid var(--border); font-size: 13.5px; }

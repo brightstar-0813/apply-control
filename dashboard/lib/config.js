@@ -1,6 +1,6 @@
 'use strict';
 // Shared config for server, hook and CLI. Secrets live OUTSIDE the repo in
-// %LOCALAPPDATA%\bidbot-dashboard (password hash, hook token, sqlite db, screenshots).
+// %LOCALAPPDATA%\bidbot-dashboard (password hash, hook token, sqlite db).
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');

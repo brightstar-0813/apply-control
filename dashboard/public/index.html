@@ -60,37 +60,29 @@
       <div id="tokens"></div>
 
       <div class="grid2">
-        <div>
-          <div class="card">
-            <div class="row-between">
-              <h2>Now</h2>
-              <span id="lastAct" class="muted small"></span>
-            </div>
-            <p id="statusText" class="status-text muted">No status yet.</p>
-            <p id="sessionInfo" class="muted small"></p>
-            <p id="runnerInfo" class="muted small"></p>
+        <div class="card">
+          <div class="row-between">
+            <h2>Now</h2>
+            <span id="lastAct" class="muted small"></span>
           </div>
-
-          <div class="card">
-            <h2>Start / wake the agent</h2>
-            <div class="chips" id="quickRuns">
-              <button class="chip" data-p="/bid avash dice">Avash · Dice</button>
-              <button class="chip" data-p="/bid avash all">Avash · All</button>
-              <button class="chip" data-p="/bid lewis dice">Lewis · Dice</button>
-              <button class="chip" data-p="/bid lewis all">Lewis · All</button>
-              <button class="chip" data-p="Continue the current session where you left off.">Continue</button>
-            </div>
-            <textarea id="runPrompt" rows="2" placeholder="Prompt, e.g. /bid avash greenhouse 10"></textarea>
-            <label class="check"><input id="runResume" type="checkbox" checked> Continue the last session (keeps its context)</label>
-            <button id="btnRun" class="btn primary">Start headless run</button>
-            <p id="runErr" class="err"></p>
-          </div>
+          <p id="statusText" class="status-text muted">No status yet.</p>
+          <p id="sessionInfo" class="muted small"></p>
+          <p id="runnerInfo" class="muted small"></p>
         </div>
 
         <div class="card">
-          <div class="row-between"><h2>What the agent sees</h2><span id="shotTime" class="muted small"></span></div>
-          <a id="shotLink" target="_blank" rel="noopener"><img id="shot" alt="Latest screenshot taken by the agent" hidden></a>
-          <p id="noShot" class="muted small">No screenshot yet. One appears whenever the agent takes a screenshot.</p>
+          <h2>Start / wake the agent</h2>
+          <div class="chips" id="quickRuns">
+            <button class="chip" data-p="/bid avash dice">Avash · Dice</button>
+            <button class="chip" data-p="/bid avash all">Avash · All</button>
+            <button class="chip" data-p="/bid lewis dice">Lewis · Dice</button>
+            <button class="chip" data-p="/bid lewis all">Lewis · All</button>
+            <button class="chip" data-p="Continue the current session where you left off.">Continue</button>
+          </div>
+          <textarea id="runPrompt" rows="2" placeholder="Prompt, e.g. /bid avash greenhouse 10"></textarea>
+          <label class="check"><input id="runResume" type="checkbox" checked> Continue the last session (keeps its context)</label>
+          <button id="btnRun" class="btn primary">Start headless run</button>
+          <p id="runErr" class="err"></p>
         </div>
       </div>
 

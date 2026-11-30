@@ -10,8 +10,7 @@ The user's primary channel (user decision 2026-11-17). Slack stays as a mirror a
 
 ## What happens automatically (hooks in `.claude/settings.json`)
 
-- Every tool call, your messages (from the transcript) and your latest screenshot appear in the
-  dashboard. Values for password/OTP/token fields and webhooks are redacted, but still never
+- Every tool call and your messages (from the transcript) appear in the dashboard. Values for password/OTP/token fields and webhooks are redacted, but still never
   put secrets in tool inputs or messages.
 - **User messages reach you as `[Mission Control] …` context** after your next tool call, or keep
   you working when you try to stop. Treat them exactly like terminal messages (CLAUDE.md, `slack-chat`
@@ -63,8 +62,9 @@ These `cli.js` calls always pass the hook, even while paused.
 - **Waiting for an answer**: run `cli.js wait` (Bash/PowerShell, `run_in_background` or a Monitor)
   instead of polling the Slack tab every 60 s. Keep working on rows that don't depend on the answer.
   Check the Slack tab only as a fallback (e.g. dashboard down: `cli.js` prints "not reachable").
-- **Screenshots**: take one when the page state matters for a question ("which option fits?"), so
-  the user sees what you see.
+- **No screenshots for the user** (user, 2026-11-29): the dashboard no longer shows them, and each
+  one costs ~1.5k tokens that stay in context. Put the page state in the `Q<n>` text instead
+  (question label, the options, the tab's URL).
 
 ## If the dashboard is down
 

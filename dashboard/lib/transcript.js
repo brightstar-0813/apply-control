@@ -1,32 +1,21 @@
 'use strict';
 // Read-only tail of the active Claude Code session transcript (.jsonl):
-// emits the agent's text messages and saves the newest screenshot it received.
+// emits the agent's text messages.
 const fs = require('node:fs');
 const path = require('node:path');
 
 const START_BACK = 768 * 1024; // on a new transcript, replay roughly the last 768 KB
 
-function createTailer({ getPath, onText, onImage, intervalMs = 2000 }) {
+function createTailer({ getPath, onText, intervalMs = 2000 }) {
   let cur = null, offset = 0, rest = '';
 
   function handleLine(line) {
     if (!line || line[0] !== '{') return;
     let o; try { o = JSON.parse(line); } catch { return; }
     const content = o.message && o.message.content;
-    if (!Array.isArray(content)) return;
-    if (o.type === 'assistant') {
-      const text = content.filter((c) => c.type === 'text' && c.text && c.text.trim()).map((c) => c.text).join('\n');
-      if (text) onText(text, o);
-    } else if (o.type === 'user') {
-      for (const c of content) {
-        if (c.type !== 'tool_result' || !Array.isArray(c.content)) continue;
-        for (const part of c.content) {
-          if (part.type === 'image' && part.source && part.source.data) {
-            onImage(Buffer.from(part.source.data, 'base64'), part.source.media_type || 'image/jpeg', o);
-          }
-        }
-      }
-    }
+    if (o.type !== 'assistant' || !Array.isArray(content)) return;
+    const text = content.filter((c) => c.type === 'text' && c.text && c.text.trim()).map((c) => c.text).join('\n');
+    if (text) onText(text, o);
   }
 
   function tick() {

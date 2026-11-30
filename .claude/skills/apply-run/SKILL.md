@@ -93,7 +93,7 @@ the Stop hooks relay to both. Terminal messages still work too.
      is 300–450k tokens, and every call re-reads it; a hand-off form takes 30–80 calls. Run steps
      1–3 above in a fresh `general-purpose` Agent instead (its context starts ~20k). Brief it with:
      person + `profiles/<id>.md` path, row #, company, title, apply tab `pageId`, site skill name,
-     "follow CLAUDE.md rules 2, 5, 6, 11; snapshot to file + grep; no screenshots unless CAPTCHA;
+     "follow CLAUDE.md rules 2, 5, 6, 11; snapshot to file + grep; no screenshots;
      submit only if the form is complete; never Mark applied — return `applied: <confirmation
      sentence>` | `blocked: <why + tab state>` | `question: <Q text + options>`". Since user Q16 (2026-11-29) the
      subagent also does 4–6 (Mark applied / Mark skipped, close tabs, Start) — see the brief; the main
@@ -101,7 +101,7 @@ the Stop hooks relay to both. Terminal messages still work too.
      the subagent's tokens book to that row. Compare rows on the *Tokens per apply* table and
      record the result here. **Brief = `templates/handoff-brief.md`** (standing rules; the prompt adds only row, pageIds, site skill, blocker). **Scope (user Q2, 2026-11-29): all hand-off rows**, including login
      walls / sign-ups / email codes (the subagent handles them per rule 6) and CAPTCHA rows (the
-     subagent takes the screenshot, returns `question:`; main session posts the `Q<n>` alert).
+     subagent returns `question:` with the CAPTCHA kind and tab, no screenshot; main session posts the `Q<n>` alert).
      The subagent may read the person's **Outlook tab** for verification links / codes (user Q4,
      2026-11-29; read-only as rule 6) — give it the Outlook `pageId` in the brief.
    - **Can't finish** (CAPTCHA, login, MFA, closed job) → `blocker-fix`. To move on without

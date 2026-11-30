@@ -34,7 +34,8 @@ snapshots to a file + grep, hand-off rows in a subagent (`apply-run` §3), `#<ro
 `cli.js status` so the dashboard's *Tokens per apply* table books each row. Poll and inspect with `bot-operate` scripts A–D
 (`scripts/cdp/*.js` via `evaluate_script` `sourcePath`, < 1k tokens)
 instead of `take_snapshot` (5–30k) or screenshots; snapshot only when you need uids to act.
-Screenshots only for CAPTCHA alerts. Pace polls to the work (2–3 min while generating). Read
+No screenshots for the user (the dashboard doesn't show them); only when layout itself is the
+question. Pace polls to the work (2–3 min while generating). Read
 reference files (`hosts.md`, `recovery.md`, `reference.md`, `parallel.md`) only the section you need.
 
 ## Hard rules
@@ -67,7 +68,7 @@ reference files (`hosts.md`, `recovery.md`, `reference.md`, `parallel.md`) only 
    not to say", "I don't wish to answer", "Choose not to disclose" or similar. Unknown / no fitting
    option → ask, then save the answer in `profiles/<id>.md` (and the site skill if site-specific).
 6. **Only CAPTCHA (and anything unclear or impossible) goes to the user:** alert on the dashboard at
-   once (`Q<n>` + screenshot), leave the tab open, continue with other rows. Never bypass bot
+   once (`Q<n>`: row, company, what kind, tab URL; no screenshot), leave the tab open, continue with other rows. Never bypass bot
    protection. Also human-only: MFA/OTP Claude can't read, identity verification, payment.
    Login walls, sign-ups, email verification links / codes and password resets (via the Outlook
    link) → Claude handles them itself:
