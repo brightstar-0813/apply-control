@@ -51,3 +51,10 @@ description: How to apply on Indeed (indeed.com, smartapply.indeed.com) with Bri
   click those (bot bug 2026-11-29, fixed by the leave-job-page guard). Check the employer name in the tab title.
 - SmartApply may open straight at Review with an OLD stored resume → "Edit resume" → resume-selection → "Resume
   options" → "Upload a different file" (upload_file works) → Continue. Review contents sit in a same-origin iframe.
+
+## Cloudflare "Additional Verification Required" (2026-11-29)
+- Indeed viewjob showed Cloudflare "Just a moment… / Additional Verification Required" after ~6 Indeed opens in an hour;
+  it cleared once by itself, then came back on the next viewjob a few minutes later. = rate-limit signal: hold all
+  remaining Indeed rows (Mark skipped "On hold - Indeed Cloudflare block"), never bypass, retry hours later.
+- Indeed EXTERNAL → /thirdpartysignin?jk=… opens the employer page in a NEW tab; close the Indeed stub tab.
+- Accelerate Cloud Solutions (acceleratecloudsolutions.com/job-descriptions/*) = email-only applications → user.
