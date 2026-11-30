@@ -18,3 +18,6 @@ description: How to apply on Ashby (jobs.ashbyhq.com, *.ashbyhq.com) with Bright
 | Symptom | Class | Fix | Added |
 |---------|-------|-----|-------|
 | Yes/No buttons not set | D | Click by accessible name; fix in `content/autofill.js` if repeatable | 2026-11-13 |
+| Bot misses the success screen (Fundingo #131) | D | Done = "Your application was successfully submitted" in the tab → Mark applied | 2026-11-30 |
+| Autofill sets every Yes/No to **No** (Openly #145) | D | Check each Yes/No against the profile before Submit | 2026-11-30 |
+| Textarea `fill` not saved | D | Click it, Ctrl+A, `type_text` | 2026-11-30 |

@@ -50,3 +50,10 @@ description: How to apply on Greenhouse (boards.greenhouse.io, job-boards.greenh
   BC, or NS Only)" → skip. `form-summary.js` only reads the top page (no fields/buttons) on iframe embeds: snapshot to a
   file and grep (the snapshot includes the iframe). Canada tells inside the form: "legally entitled to work in Canada",
   "Voluntary Self ID Questionnaire (Canada)".
+
+## 2026-11-30 (Axios #154, M9 #5, Lewis)
+- Bot leaves phone-Country, Location and custom demographic / EEOC react-selects empty → set each by hand (real click + option).
+- **Pronouns** box gets "Prefer not to say" → clear it (or use the profile value).
+- City text box can get the city **appended** to the state ("MichiganMuskegon") → Ctrl+A, retype.
+- Panel Autofill may attach a **stale cover letter** not from the row folder → replace with the row's own file.
+- Panel covers Submit at 1024px width → collapse it before Submit.

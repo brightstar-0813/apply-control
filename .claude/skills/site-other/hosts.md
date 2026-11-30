@@ -136,6 +136,9 @@ tab asks for its **own** code.
   (a script `click()` doesn't reopen it). Picked = "Remove <option>" buttons.
 - Desired salary needs **currency USD** too. Self-attest: checkbox (focus + Space) **and** "Please type your full name".
 - Done = "Thank You! We have received your application" or "Application Submitted!". Optional **WOTC** questionnaire → skip.
+- Employer careers widget (allstarhealthcaresolutions.com, Lewis #98 2026-11-30) → `recruitment.html?cid=…&ccId=…`. Self-ID
+  selects `#vsidGender` / `#vsidEthinicity` (sic) / `#vsidRace`. A tool hang can jump the wizard back to Resume and drop
+  unsaved Questions answers → re-check the step after any timeout.
 
 ## Zoho Recruit (`*.zohorecruit.com`)
 `<tenant>.zohorecruit.com/jobs/Careers/<id>` (VG & Partners via Himalayas 2026-11-16 → "I'm ready to apply"
@@ -148,6 +151,10 @@ blackfinconsult (2026-11-17): **Skill Set is required** — "Search and add skil
 most jobs have Next → an "Assessment" step after the CAPTCHA. Job ids + titles are in the careers page's hidden `input`
 JSON (`Posting_Title`, `id`); salary only on the job page.
 xnrsolutions (2026-11-23, Avash #87): ZIP / City / State comboboxes and Skill Set lose focus with `click`+`type_text` (text goes nowhere) → use `fill` on the inner textbox; Skill Set: `fill` "Salesforce" then scripted mousedown/mouseup/click on the `li` "Salesforce" (chip appears). Required here: name, email, mobile, Country, Skill Set, **LinkedIn**, CAPTCHA. Resume input `rec-form_<id>_file` is hidden → unhide via style, then `upload_file`.
+Lewis 2026-11-30 (#29, #40, #52): **custom domains** too (`jobs.simplesolutions.us` = Zoho Recruit; recognise by hidden-`input` JSON / `GenerateCAPTCHA`).
+- Location check without the form: `Job_Location` (and country) sit in the page's hidden-input **escaped JSON** — read it first (Exavalu #40 = Canada → skip).
+- Cookie banner swallows the first "I'm interested" click → dismiss it, click again. Street / ZIP / City / State required on some tenants.
+- Image CAPTCHA (`GenerateCAPTCHA`) on **every** Zoho form → fill the rest, then hold at once (CAPTCHA rule); don't retry.
 
 ## SuccessFactors (`career8.successfactors.com`, e.g. NTT DATA `careers-inc.nttdata.com`)
 (2026-11-19) Job page **Apply now → Apply Now** → `careers?company=<id>` shows **Create an Account** with a "Please sign
@@ -227,6 +234,8 @@ Gallagher (2026-11-29, #44, tenant `usjobs-ajg`): the jobs.ajg.com (Jibe) "Send 
 not an application** — never send it; the posting's Apply goes to `usjobs-ajg.icims.com/jobs/<id>/login`. "I accept"
 (`#accept_gdpr` in the content iframe) needs a DOM `.click()`. Invisible hCaptcha after Next (iframe hidden at top -9999,
 Next disappears) → CAPTCHA, alert the user at once. Third iCIMS hCaptcha of the day (CTG, TISTA, Gallagher).
+**CTG + Gallagher iCIMS = hCaptcha every time** (Lewis #80 CTG, #46 Gallagher, 2026-11-30, same as Avash) → fill email +
+"I accept", hold the row at once (`Q<n>`), leave the tab; no further calls.
 
 ## PageUp People (`secure.dc*.pageuppeople.com/apply/<tenant>/...`) — 2026-11-29 (Mutual of Omaha #75, Avash)
 Indeed external → viewjob "Apply on company site" goes to `/onboarding?...&continue=` → open the decoded `continue`
@@ -247,6 +256,7 @@ Mutual of Omaha emails a "Next Step: Online Questionnaire" later; mention it in 
 - The modal inputs sit inside an `aria-hidden="true"` wrapper: take_snapshot doesn't list them and the bot panel only
   sees the SMS radios. Ids: `#firstName`, `#lastName`, `#email`, `#confirmEmail`, `#candidate-primary-phone-field`;
   SMS radios `name="candidate-primary-phone-message-opt-in-field"`. Workaround: focus via JS, then type_text.
+- Lewis #91 (2026-11-30): same guest pop-up (SMS → "N" unless the profile says Yes) → hCaptcha again → hold at once.
 
 ## Symfa (symfa.com/jobs/*) — 2026-11-29, #132 via SimplyHired
 - Angular form, inputs have placeholders but no labels → bot fills only email + resume; First/Last name, Country,
@@ -254,6 +264,8 @@ Mutual of Omaha emails a "Next Step: Online Questionnaire" later; mention it in 
 - Country dropdown takes fill_form with the flag text "🇺🇸 United States". Consent checkbox is 0x0: focus() it, then
   press_key Space (its label text links to /cookies). Confirmation: /thank-you. Posting says only "REMOTE"; US office
   Boca Raton FL.
+- Lewis #133 (2026-11-30): some posts have a single fullName field + "communicationWay"; consent can also be ticked by
+  clicking its label by script. Done = /thank-you "Your request has been submitted successfully".
 
 ## ADP MyJobs (myjobs.adp.com/<tenant>/cx/job-details?reqId=…) — 2026-11-29, Inspira #137
 - Avash is signed in to MyJobs (name at the top). The form lives on `recruiting.adp.com/srccar/public/nghome.guid?…
@@ -267,6 +279,9 @@ Mutual of Omaha emails a "Next Step: Online Questionnaire" later; mention it in 
 ## Labur career portal (labur.com/material/views/labur/bullhorn/) — 2026-11-29, #139
 - Bullhorn OSCP portal is broken: `<main>` stays empty, console `[$injector:modulerr] … CareerPortal … vcRecaptcha is
   not available`; no-cache reload doesn't help → skip "portal broken". Don't call Bullhorn APIs from the page.
+- Lewis #141 (2026-11-30): row links to the LABUR bullhorn **list page** → blank again → skip at once.
+- Other Bullhorn OSCP plugin links (hire-agency.com `/wp-content/plugins/bullhorn-oscp…`, #187) → **403**; check the site's
+  career page once for the title, else skip "broken Bullhorn link".
 
 ## Turnberry Solutions (turnberrysolutions.com/careers/salesforce/<id>/) — 2026-11-29, #140 via Jobright
 - One-page Gravity Forms form (`gform_3`), Submit → `/careers/open-positions/application-submission-confirmation/`
@@ -277,6 +292,8 @@ Mutual of Omaha emails a "Next Step: Online Questionnaire" later; mention it in 
   — set Asian / Other by hand. Gender / veteran (No = not a protected veteran) / disability / auth / sponsorship OK.
 - Hidden conditional fields (Graduation Date, GPA, Location Preference …) are Crew-only; `form-summary.js` may list
   them, ignore them while hidden.
+- Lewis #142 (2026-11-30): Gender / Race radios (`input_6` / `input_8`) left empty by autofill → set by hand. The
+  confirmation redirect is **slow**: wait a few seconds and recheck before assuming Submit failed.
 
 ## Breezy HR (`<company>.breezy.hr/p/<id>/apply`)
 
@@ -285,6 +302,8 @@ Mutual of Omaha emails a "Next Step: Online Questionnaire" later; mention it in 
   (e.g. via ZipRecruiter 1-Click Apply, which may leave no Outlook mail) → treat as already applied, Mark skipped
   "already applied (Breezy 409)". Seen: Proper Expression #138, 2026-11-29.
 - Long custom screeners (HubSpot / Salesforce ratings etc.) — answers in the profile file.
+- Some forms have one **Full Name** field (`cname`) the bot leaves empty → type first + last (Gaggle #128, Lewis 2026-11-30).
+- Done = "Application Submitted" (Cloudpointe #148 via Built In). Years-of-X screeners only from the profile — never guess.
 
 ## RippleHire (`<company>.ripplehire.com/candidate/?token=…#apply/job/<id>`)
 
@@ -298,3 +317,17 @@ Mutual of Omaha emails a "Next Step: Online Questionnaire" later; mention it in 
   checkboxes, Yes/No radios — check them by hand.
 - LTM 2026-11-29: POST /candidate/candjobapply → HTTP 500 every try ("Unable to accept your application … Error ID")
   — server side; row On hold, tab left open.
+
+## Manatal (`<company>.careers-page.com`) — 2026-11-30, Lewis #16 / #28 / #30 via Himalayas
+- One-page form, no account; panel Autofill fills it all. The terms checkbox enables **Apply**. Bot pauses "Automatic
+  submission not allowed" → finish by hand.
+- Done = heading swaps to "Thank you for your application!" at the same `/apply` URL — confirm-check reads too early;
+  wait and re-read.
+- `/jobs` list 404s → find the posting with a Google `site:<company>.careers-page.com` search.
+
+## AppOne / Paychex (`*.appone.com`, End.asp) — 2026-11-30, NewEdge #85 via SimplyHired
+- Account wall: register on the www2 page (panel only loads there; password by panel Autofill). Username field is
+  8–18 chars, no `@` → panel puts the full email there; type a compliant username from the email local part.
+- Flow: Bio → EEO → screeners → Resume → DocumentUpload (cover) → Education (Edit → Save each, real click) →
+  Military / Skills / Cert "Continue Profile" → AdditionalInfo → Disclaimer → Finalize → Finish.
+- Upload modal = `upload_file` + **Import**. Done = End.asp "Thank You" (confirm-check matches).

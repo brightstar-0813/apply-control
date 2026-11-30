@@ -58,3 +58,8 @@ description: How to apply on Indeed (indeed.com, smartapply.indeed.com) with Bri
   remaining Indeed rows (Mark skipped "On hold - Indeed Cloudflare block"), never bypass, retry hours later.
 - Indeed EXTERNAL → /thirdpartysignin?jk=… opens the employer page in a NEW tab; close the Indeed stub tab.
 - Accelerate Cloud Solutions (acceleratecloudsolutions.com/job-descriptions/*) = email-only applications → user.
+- Lewis #36 (2026-11-30), after the user passed Cloudflare: structured-data-intro (**Review details**) → structured-data-review
+  (**Continue**) → review-module (**Submit is inside an iframe**; take_snapshot misses it) → post-apply shows only "Let your
+  next job find you" (confirm-check false) → confirm on `myjobs.indeed.com/applied` ("Applied today") before Mark applied.
+- Cloudflare **recurs** on the next Indeed row (#37, after releasing 11 held rows) → hold every remaining Indeed row again,
+  leave the tab for the user; no Start on Indeed-only queues until it is passed.

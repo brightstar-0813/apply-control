@@ -29,3 +29,7 @@ description: How to handle Built In (builtin.com and city sites) jobs with Brigh
 | SAIC listing not found by searching SAIC's careers site | A | Logged-in Apply went to SAIC Oracle HCM `eihu.fa.us8.oraclecloud.com/.../job/2619048` (see site-other: Oracle HCM) | 2026-11-15 |
 | Bot: "No Next/Submit button detected" on the listing | expected | No adapter. Do the flow above | 2026-11-15 |
 | Listing company is a brand of a larger employer (Spectrum San Diego = SAIC) | A | Search the parent's careers site; SAIC's search didn't turn it up → skipped | 2026-11-15 |
+| `applyRequired` wall, employer careers page hard to find | A | Google `"<company>" "<title>"` → employer ATS (ATS+Partners #52 → Zoho Recruit) | 2026-11-30 |
+| "Hiring Remotely in <city, country>" outside the US (BeyondMenu #195: Cairo, EGY) | N | Read that line **first**, skip non-US before any click | 2026-11-30 |
+| Company shown as "Company" (scraper miss) | — | Take the real name from the listing header / logo before Outlook checks (BeyondMenu LLC #195) | 2026-11-30 |
+| Known employer ATS hops | — | Openly → `openly.com/careers` → Ashby (#145); Cloudpointe → `cloudpointe.breezy.hr` (#148); Waterford.org → Paycom (#91, hCaptcha) | 2026-11-30 |

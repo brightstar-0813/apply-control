@@ -37,3 +37,8 @@ description: How to handle Himalayas (himalayas.app) remote jobs with BrightStar
 - **Eligibility first, from the listing's innerText** (before Apply now): "Location requirements" / "<Country> only",
   ₱ salary or a slug ending `-dayshift-remote` = Philippines-only (D2B #12). A server-side `fetch()` of the listing
   does NOT contain the location (client-rendered) — read the open tab instead.
+
+## 2026-11-30 (Lewis)
+- Read "Location requirements" **and** "How to apply" before Apply now. Portugal-only (LUZA #152), Philippines-only (D2B #14) → skip.
+- Apply only via a Himalayas talent account or by email (agency Dfbooking #57) → skip at once (no employer ATS).
+- Employer hops seen: Manatal `*.careers-page.com`, Zoho Recruit custom domains (image CAPTCHA), ADP WFN widget (site-other hosts.md).
