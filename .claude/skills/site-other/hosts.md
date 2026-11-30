@@ -288,7 +288,7 @@ Mutual of Omaha emails a "Next Step: Online Questionnaire" later; mention it in 
   ("Thank you … Qualified candidates will be contacted by a recruiter"). No cover-letter field. Location line under the
   title (e.g. "New Brunswick, Remote").
 - Bot gaps (before bot d3a82ae / de907e2): Name sub-inputs labelled only "First" / "Last" stayed empty; the masked phone
-  ate the +1 → "(170) 370-5218" (type the 10 digits `7037052182`); race radio and "How did you hear" (Other) left empty
+  ate the +1 → a garbled number (type the 10 digits only); race radio and "How did you hear" (Other) left empty
   — set Asian / Other by hand. Gender / veteran (No = not a protected veteran) / disability / auth / sponsorship OK.
 - Hidden conditional fields (Graduation Date, GPA, Location Preference …) are Crew-only; `form-summary.js` may list
   them, ignore them while hidden.
