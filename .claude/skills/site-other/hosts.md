@@ -247,3 +247,10 @@ Mutual of Omaha emails a "Next Step: Online Questionnaire" later; mention it in 
 - The modal inputs sit inside an `aria-hidden="true"` wrapper: take_snapshot doesn't list them and the bot panel only
   sees the SMS radios. Ids: `#firstName`, `#lastName`, `#email`, `#confirmEmail`, `#candidate-primary-phone-field`;
   SMS radios `name="candidate-primary-phone-message-opt-in-field"`. Workaround: focus via JS, then type_text.
+
+## Symfa (symfa.com/jobs/*) — 2026-11-29, #132 via SimplyHired
+- Angular form, inputs have placeholders but no labels → bot fills only email + resume; First/Last name, Country,
+  LinkedIn, "Preferred way of communication" stay empty and SEND is disabled until filled.
+- Country dropdown takes fill_form with the flag text "🇺🇸 United States". Consent checkbox is 0x0: focus() it, then
+  press_key Space (its label text links to /cookies). Confirmation: /thank-you. Posting says only "REMOTE"; US office
+  Boca Raton FL.
