@@ -263,3 +263,7 @@ Mutual of Omaha emails a "Next Step: Online Questionnaire" later; mention it in 
   "Inspira Financial Trust, LLC Career Opportunities" → search Outlook for "Inspira".
 - Bot "Mark skipped": the reason prompt opens at once, so the click can report "did not become interactive" — answer
   with handle_dialog (accept + promptText); it is saved.
+
+## Labur career portal (labur.com/material/views/labur/bullhorn/) — 2026-11-29, #139
+- Bullhorn OSCP portal is broken: `<main>` stays empty, console `[$injector:modulerr] … CareerPortal … vcRecaptcha is
+  not available`; no-cache reload doesn't help → skip "portal broken". Don't call Bullhorn APIs from the page.
