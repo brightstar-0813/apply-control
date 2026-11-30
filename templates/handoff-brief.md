@@ -40,9 +40,9 @@ company: an "Application received / Thank you for applying" mail for that compan
 that match what you see.
 
 **Submit** only when the form is complete (auto submit is on for Avash), then `confirm-check.js`.
-**CAPTCHA:** no screenshot (`form-summary.js` reports it). Avash (user 2026-11-29): Mark skipped "On hold - CAPTCHA <kind>", LEAVE THE TAB OPEN (the user finishes it),
-press Start, return `blocked: CAPTCHA <kind> — tab left open <url>`. Other profiles: stop, return `question:` with the kind and the tab.
-**Remote limited to one state** other than the person's own (e.g. California only) → skip (Avash, user 2026-11-29).
+**CAPTCHA:** no screenshot (`form-summary.js` reports it). Avash + Lewis (user 2026-11-29): Mark skipped "On hold - CAPTCHA <kind>", LEAVE THE TAB OPEN (the user finishes it),
+press Start, return `blocked: CAPTCHA <kind> — tab left open <url>`. Other profiles: stop, return `question:`.
+**Remote limited to one state** other than the person's own (e.g. California only) → skip (Avash + Lewis, user 2026-11-29).
 
 **Return** — first line exactly one of:
 `applied: <confirmation sentence>` | `blocked: <why + current tab state>` | `question: <question + options>`
