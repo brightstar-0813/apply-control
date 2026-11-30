@@ -254,3 +254,12 @@ Mutual of Omaha emails a "Next Step: Online Questionnaire" later; mention it in 
 - Country dropdown takes fill_form with the flag text "🇺🇸 United States". Consent checkbox is 0x0: focus() it, then
   press_key Space (its label text links to /cookies). Confirmation: /thank-you. Posting says only "REMOTE"; US office
   Boca Raton FL.
+
+## ADP MyJobs (myjobs.adp.com/<tenant>/cx/job-details?reqId=…) — 2026-11-29, Inspira #137
+- Avash is signed in to MyJobs (name at the top). The form lives on `recruiting.adp.com/srccar/public/nghome.guid?…
+  &cx=continue_application&myjobs=true` ("Career Site - Self Service"), not workforcenow.
+- Remote check: "Work Location Type: Home Based" + a "Remote Eligibility" state list (search that text).
+- Inspira: Avash applied 9/24/2026 (Salesforce Software Engineer II), rejected 11/9 → skip Inspira rows. Mail sender
+  "Inspira Financial Trust, LLC Career Opportunities" → search Outlook for "Inspira".
+- Bot "Mark skipped": the reason prompt opens at once, so the click can report "did not become interactive" — answer
+  with handle_dialog (accept + promptText); it is saved.
