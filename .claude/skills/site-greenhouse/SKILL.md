@@ -46,3 +46,7 @@ description: How to apply on Greenhouse (boards.greenhouse.io, job-boards.greenh
 ## Aggregator "remote" that is UK-only (2026-11-29, Everway #82 via SkipTheDrive)
 - The board said plain "Remote"; the Greenhouse header said "Remote- UK", UK right to work, salary in GBP.
   Read the location line under the title first; GBP salary / "right to work in the UK" = non-US → skip.
+- Instacart (`instacart.careers/job?gh_jid=…`, #128 via SkipTheDrive): embedded Greenhouse iframe, "Canada - Remote (ON, AB,
+  BC, or NS Only)" → skip. `form-summary.js` only reads the top page (no fields/buttons) on iframe embeds: snapshot to a
+  file and grep (the snapshot includes the iframe). Canada tells inside the form: "legally entitled to work in Canada",
+  "Voluntary Self ID Questionnaire (Canada)".
