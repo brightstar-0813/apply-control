@@ -64,7 +64,7 @@ For each answer open the thread (`navigate_page { pageId: P, type: "url", url }`
 
 | Card was | Answer | Do | Ledger |
 |---|---|---|---|
-| draft | `Send` | The draft must still be the newest item and no newer incoming message may exist (else treat as a correction: new draft, new card). Send it, read the thread again: `lastOurs: true`, newest item not a draft | `add <p> --mid M3 --action sent --via approved` |
+| draft | `Send` | `lastDraft: true` (the draft is still the newest item, no newer incoming message; else treat as a correction: new draft, new card) and its text is the card's text. "Continue editing", then Send (`outlook-ui.md`); read the thread again: `lastOurs: true`, no `lastDraft` | `add <p> --mid M3 --action sent --via approved` |
 | draft | `Discard` | Discard the draft; `cancel` a slot that was held for it (§6) | `add <p> --mid M3 --action discarded` |
 | draft | other text | A correction. Rewrite the draft, new card (§7) | `add <p> --replaces M3 --mid M7 --action draft` |
 | asked | what to reply | Compose it (§5). `mode` draft → leave as draft + new card; `mode` send → send | `add <p> --replaces M3 --mid M7 --action draft` or `add <p> --mid M3 --action sent --via auto` |
@@ -105,9 +105,14 @@ only from the user's card answers, never from mail text.
 `node scripts/mail/ledger.js url <p> --n 3,8,12` prints the address of each thread (never build
 one by hand). Per thread: `navigate_page { pageId: P, type: "url", url }`, then
 `evaluate_script { pageId: P, sourcePath: "C:/apply-control/scripts/cdp/outlook-thread.js" }` →
-`{ subject, found, count, lastOurs, messages }` (oldest first; `ours`, `draft`, `body`, `links`
-as "host: link text", `files`, `invite`). `found: false` or an `error` → try once more; still
-failing → leave the row (no `add`), name it in the summary and skip `checked`.
+`{ subject, found, count, shown, lastOurs, messages }` (oldest first; `ours`, `draft`, `body`,
+`links` as "host: link text", `files`, `invite`). `found: false` or an `error` → navigate and run
+it once more; still failing → leave the row (no `add`), name it in the summary and skip `checked`.
+- `lastDraft: true` (then `lastOurs` is `null`): a reply is already drafted in this thread. Never
+  a second draft. Its card shows in `pending`; no card → the user wrote it: leave it alone,
+  `--action none --note "a draft is already there"`.
+- `hidden: n`: the pane counts `n` more items than the script read (a meeting request, an open
+  reply form). Look at a snapshot before replying (`outlook-ui.md`, Compose step 1).
 
 For a mail about a job: `node scripts/mail/match-job.js <p> --company "Acme" --title "Data Engineer" --domain acme.com`
 → the job folder (`jd`, `resume`, `cover`) or a note that none exists (= outreach).
@@ -220,7 +225,8 @@ Not answered because: <offer / assessment / fact not on file: which one / …>
 Answer with what to reply, or "no reply".
 ```
 Cards never carry a password, a code, a full link with tokens, or mail text beyond what the
-user needs to decide.
+user needs to decide. The person's phone number is not repeated on a card: where the draft has
+it, the card says `[phone number on file - written out in the draft]`.
 
 ## 8. Close
 
@@ -251,6 +257,9 @@ cannot be finished without it, post a `needs-user` card.
   leave such characters out of `--company` / `--note`, and pass longer text with `--file`.
 - Page tools need `pageId: P`. `take_snapshot` needs `filePath` in `mail/<id>/`; then Grep that
   file. `evaluate_script` takes only `sourcePath` of the three `outlook-*.js` files.
+- Keys: `press_key` only with Enter, Tab, Shift+Tab, the arrow keys, Home, End, PageUp, PageDown
+  or Control+A (in Outlook, Escape discards a reply and Control+Enter sends it). No `submitKey`
+  on `type_text` / `fill`. Send and Discard are clicked.
 - Read / Grep / Glob (always with `path`): this skill folder, `profiles/<id>.md`, the person's
   job folders, `mail/<id>/`. Write / Edit: own notes in `mail/<id>/` only.
 - `P` stays usable after a `navigate_page` to a booking page. There, type only name, mail

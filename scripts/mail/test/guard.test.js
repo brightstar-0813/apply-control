@@ -94,6 +94,12 @@ test('page tools work only on a page that outlook-whoami.js confirmed in this ru
     h.ok(MCP + 'evaluate_script', { sourcePath: cdp('outlook-inbox.js'), pageId: 7, filePath: h.mail('inbox.json') });
     h.no(MCP + 'evaluate_script', { sourcePath: cdp('outlook-inbox.js'), pageId: 8 }, /not confirmed/);
 
+    // keys that send, discard or delete in Outlook never pass; the buttons of the form are the only way
+    for (const key of ['Tab', 'Shift+Tab', 'ArrowDown', 'Control+A', 'End']) h.ok(MCP + 'press_key', { pageId: 7, key });
+    for (const key of ['Escape', 'Control+Enter', 'Meta+Enter', 'Alt+S', 'Delete', 'Backspace', 'Control+D', 'e', '']) h.no(MCP + 'press_key', { pageId: 7, key }, /not allowed in a mail run/);
+    h.no(MCP + 'type_text', { pageId: 7, text: 'Hello', submitKey: 'Enter' }, /submitKey is not allowed/);
+    h.no(MCP + 'fill', { pageId: 7, uid: '1_3', value: 'x', submitKey: 'Enter' }, /submitKey is not allowed/);
+
     harness(d, 'sess-1', { BIDBOT_MAIL_PERSON: 'lewis' }).no(MCP + 'click', { pageId: 7, uid: '1_2' }, /not confirmed/); // per person
     const next = harness(d, 'sess-2');
     next.no(MCP + 'click', { pageId: 7, uid: '1_2' }, /not confirmed/); // a new run starts with nothing confirmed

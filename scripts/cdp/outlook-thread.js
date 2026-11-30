@@ -152,7 +152,9 @@ async () => {
     if (cc.length) msg.cc = cc;
     // Outlook shows other senders as "Name <address>" and the mailbox's own messages by name alone
     if ((mailbox && addr === mailbox) || (!addr && owner && msg.from.toLowerCase() === owner)) msg.ours = true;
-    if (/\bdraft\b/i.test(line(item.textContent).slice(0, 200)) && !body) msg.draft = true;
+    // a saved, unsent reply: sender line "[Draft]", buttons "Continue editing" / "Discard", "This message hasn't been sent."
+    const head = line(item.textContent).slice(0, 200);
+    if (/^\[draft\]/i.test(msg.from) || /this message hasn.t been sent/i.test(head) || (/\bdraft\b/i.test(head) && !body)) msg.draft = true;
     if (!body) msg.collapsed = true;
     msg.full = full;
     if (quoted) msg.quoted = true;
@@ -178,14 +180,20 @@ async () => {
   });
   const countLabel = [...pane().querySelectorAll('[aria-label]')].map((e) => e.getAttribute('aria-label')).find((t) => /^\d+ messages?$/i.test(t)) || '';
   const subjectEl = pane().querySelector('[id^="CONV_"][id$="_SUBJECT"]');
-  return {
+  const count = +(countLabel.match(/\d+/) || [all.length])[0];
+  const out = {
     subject: line(subjectEl ? subjectEl.getAttribute('title') || subjectEl.textContent : '').slice(0, 160),
     conv: asked || idOf(location.pathname) || selected(),
     found,
-    count: +(countLabel.match(/\d+/) || [all.length])[0],
+    count,
     shown: all.length,
     last: newest.time,
-    lastOurs: newest.ours ? true : newest.addr ? false : null, // null: sender of the newest message not readable -> do not reply
+    // null: the newest item is an unsent draft, or its sender is not readable -> do not reply
+    lastOurs: newest.draft ? null : newest.ours ? true : newest.addr ? false : null,
     messages,
   };
+  if (newest.draft) out.lastDraft = true; // a reply is already drafted in this thread
+  // items the pane counts but this script did not read (a meeting request, an open reply form): look at a snapshot
+  if (count > all.length) out.hidden = count - all.length;
+  return out;
 }

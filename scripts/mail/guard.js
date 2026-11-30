@@ -26,6 +26,7 @@ const STATE = 'guard-pages.json';
 const PROTECTED = new Set(['ledger.jsonl', STATE, 'new.json']);
 // Tools that act on one page: allowed only on a confirmed page.
 const PAGE_TOOLS = new Set(['select_page', 'take_snapshot', 'click', 'hover', 'fill', 'fill_form', 'type_text', 'press_key', 'upload_file', 'wait_for', 'close_page', 'navigate_page']);
+const SAFE_KEYS = /^(Enter|Tab|Shift\+Tab|Arrow(Up|Down|Left|Right)|Home|End|PageUp|PageDown|Control\+A|Control\+Home|Control\+End)$/i;
 const MAIL_SCRIPTS = { 'ledger.js': 3, 'match-job.js': 2, 'open-outlook.js': 2 }; // value = index of the person token
 const CLI_COMMANDS = new Set(['mail-note', 'mail-ask', 'mail-answers', 'mail-ack', 'mail-state']);
 
@@ -162,6 +163,10 @@ function chromeAllowed(c, name, ti) {
   const page = onConfirmed();
   if (page) return page;
   if (name === 'take_snapshot') return ownMailFile(c, ti.filePath) ? '' : 'take_snapshot needs filePath in mail/<id>/ (then Grep the file)';
+  // Outlook acts on keys: Escape discards an open reply, Control+Enter sends it, Delete removes the selected mail.
+  // Send and Discard go through the buttons of the form; only keys that move or select are allowed.
+  if (name === 'press_key' && !SAFE_KEYS.test(String(ti.key || ''))) return `key "${String(ti.key || '').slice(0, 30)}" is not allowed in a mail run (Enter, Tab, Shift+Tab, arrows, Home, End, PageUp, PageDown, Control+A only): send and discard with the buttons of the form`;
+  if ((name === 'type_text' || name === 'fill' || name === 'fill_form') && ti.submitKey != null) return 'submitKey is not allowed in a mail run: type the text, then use the buttons of the form';
   if (name === 'navigate_page') {
     if (ti.initScript != null) return 'initScript is not allowed';
     if (ti.type && ti.type !== 'url') return ['back', 'forward', 'reload'].includes(ti.type) ? '' : 'unknown navigation type';
