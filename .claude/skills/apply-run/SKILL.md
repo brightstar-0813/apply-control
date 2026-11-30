@@ -12,11 +12,12 @@ description: Run a job-application session with BrightStar Bid Bot for an enable
 - Session overrides from the user: filter, cap, submit, batch mode.
 - Log as you go in `runs/YYYY-MM-DD-<id>.md` (format: `runs/README.md`).
 
-Talk to the user through **Mission Control** first (`mission-control`): post a `cli.js status` line at
-start and at each row, ask with `cli.js say "Q<n> …"`, wait with `cli.js wait`; their dashboard messages
-arrive as `[Mission Control]` context. Slack (`slack-chat`) stays as mirror/fallback: create
+Talk to the user through **Mission Control** first (`mission-control`): a `cli.js status` line at start
+and at each row (in the same message as the next real tool call, never on its own), ask with
+`cli.js say "Q<n> …"`; their dashboard messages arrive as `[Mission Control]` context on your next tool
+result, and the waits in §3 end early on one. Slack (`slack-chat`) stays as mirror/fallback: create
 `runs/.slack-live` at start (delete it at Close); every stop ends with a specific Q<n> question, which
-the Stop hooks relay to both. Terminal messages still work too.
+the Stop hooks relay to both. Terminal messages still work too (read when the running wait returns, ≤ 9 min).
 
 ## 1. Preflight (stop and ask on any failure)
 
@@ -57,13 +58,45 @@ the Stop hooks relay to both. Terminal messages still work too.
 
 ## 3. Run — Batch mode "Generate + Apply"
 
-1. `#batchStart`. Wait with **`node scripts/wait-bot.js <person> 9`** in the background (zero model
-   calls until the batch pauses / completes); poll with **`bot-operate` script A only** (never `take_snapshot` / screenshot
-   to poll), update `cli.js status` only when the row or status changed, and act on any
-   `[Mission Control]` messages (Slack tab only as fallback, `slack-chat`).
-   **Pacing:** while a row is generating (ChatGPT/Codex), poll every 2–3 min — a build takes
-   minutes and each poll costs tokens; while the bot applies on an adapter site, 60 s. Sleep
-   between polls with `cli.js wait --timeout <s>` (a dashboard message wakes you early).
+**The loop — 3 model calls per hand-off row (2026-11-29).** Cost = model calls × context. Measured on
+a 16 h session: every background command or subagent that finished while the main session was idle
+woke it for 3–4 full-context calls (150 wakes ≈ 40 % of the main session's tokens). So stay in ONE
+turn and wait in the **foreground**:
+
+- **A. Batch running → wait.** `node scripts/wait-bot.js <person> 9` as a foreground Bash call (tool
+  `timeout: 600000`). It returns when the batch pauses / completes / goes offline / hits a rate limit,
+  or when a dashboard message arrives (attached to the result as `[Mission Control]` lines).
+  `"still running"` → run it again, nothing else. Two `still running` in a row = a long build /
+  self-submit stretch → one `node scripts/wait-bot.js <person> 60` with `run_in_background`, end the turn.
+- **B. Paused on a row → hand it off, all in ONE message:**
+  `node dashboard/cli.js status "<Person> · #<row> <company> (<site>) with subagent · <n> applied"`
+  + Agent `subagent_type: "handoff"` (prompt: person + `profiles/<id>.md`, row, company, title, apply
+  tab pageId, bot window pageId, Outlook pageId, site skill name, the blocker text, scratchpad dir —
+  nothing else; the standing brief is that agent's system prompt, `.claude/agents/handoff.md`)
+  + `node scripts/wait-bot.js <person> 9 --subagent` (foreground; returns the moment the subagent
+  stops, and its hand-back arrives with that result). `"subagent still working"`, or "finished" but no
+  hand-back there (another session's subagent ended) → run the same wait again.
+  `handoff` "not found" (session older than the agent file) → `general-purpose` with the prompt
+  starting "First read c:\apply-control\.claude\agents\handoff.md and follow it."
+- **C. Hand-back → log + next wait, in ONE message:** the run-log line + `cli.js status "<Person> ·
+  waiting · <n> applied"` + `node scripts/wait-bot.js <person> 9` (foreground) → back to A/B.
+  `question:` / CAPTCHA → add `cli.js say "Q<n> …"` to the same message (the subagent already parked
+  the row "On hold" and pressed Start). Site quirks / bot bugs it reported → run-log backlog (item 3).
+
+Rules of the loop:
+- **Never `run_in_background`** for waits (except the 60-min one above), `cli.js status|say`, log
+  appends or git, and never send one of those short commands as a message of its own: attach it to
+  the next real call (several tool calls in one message run in order).
+- **Don't end the turn while the batch runs.** Idle for real (batch complete, or everything left waits
+  on the user) → end the turn with a `Q<n>`; the dashboard wakes you on the answer.
+- **State lives in the run log, not in your context.** The context auto-compacts at ~150k
+  (`autoCompactWindow`), so log each row as it closes, rows on hold (Q<n>, tab id) and the bot-fix
+  backlog as they happen. After a compaction: run-log tail + script A + `cli.js state` in one
+  message (the compact hook reminds you), then carry on.
+- Read bot state with **`bot-operate` script A only** (never `take_snapshot` / screenshot to poll), and
+  only when a wait result is unclear. Slack tab only as fallback (`slack-chat`).
+
+1. `#batchStart`, then loop A–C.
    **Order (bot 2026-11-22):** built rows first, then new builds, each by site tier — Workday,
    Greenhouse, Lever, Ashby, Dice, hosted Indeed / Jobgether, and the hand-off group (Builtin,
    Himalayas, Jobright, other employer pages) last. So the bot clears self-submit rows alone and the
@@ -76,7 +109,8 @@ the Stop hooks relay to both. Terminal messages still work too.
 2. Per row the bot builds files, then opens the job and autofills:
    - **Adapter site** (Dice, Greenhouse, Workday, Lever, Ashby, Jobgether, hosted Indeed):
      bot submits, marks Applied, closes the tab, cools down, next row. Spot-check the first few.
-   - **No adapter / blocker** → `#status` "Row N: … Batch paused". Then:
+   - **No adapter / blocker** → `#status` "Row N: … Batch paused" → **loop step B** (the `handoff`
+     subagent does all of 1–6 below). By hand only when no subagent can be spawned:
      1. `select_page` the apply tab; load the site skill by host (routing table in `site-other`).
      2. `bot-operate` script C (empty required fields, panel, CAPTCHA), then one snapshot to act.
         Finish the form (aggregators: click through to the employer ATS); answers from
@@ -89,25 +123,23 @@ the Stop hooks relay to both. Terminal messages still work too.
         user (CAPTCHA, open `Q<n>`) and any **error / unfinished row's tab** — leave it as it is
         for the user to review or continue, and note it in the run log + dashboard.
      6. `#batchStart` to resume.
-   - **Token saver — hand-off rows in a subagent (trial 2026-11-29):** the main session's context
-     is 300–450k tokens, and every call re-reads it; a hand-off form takes 30–80 calls. Run steps
-     1–3 above in a fresh `general-purpose` Agent instead (its context starts ~20k). Brief it with:
-     person + `profiles/<id>.md` path, row #, company, title, apply tab `pageId`, site skill name,
-     "follow CLAUDE.md rules 2, 5, 6, 11; snapshot to file + grep; no screenshots;
-     submit only if the form is complete; never Mark applied — return `applied: <confirmation
-     sentence>` | `blocked: <why + tab state>` | `question: <Q text + options>`". Since user Q16 (2026-11-29) the
-     subagent also does 4–6 (Mark applied / Mark skipped, close tabs, Start) — see the brief; the main
-     session only reads its one-line result, spot-checks with script A, and logs it. Post `cli.js status "… #<row> …"` first so
-     the subagent's tokens book to that row. Compare rows on the *Tokens per apply* table and
-     record the result here. **Brief = `templates/handoff-brief.md`** (standing rules; the prompt adds only row, pageIds, site skill, blocker). **Scope (user Q2, 2026-11-29): all hand-off rows**, including login
-     walls / sign-ups / email codes (the subagent handles them per rule 6) and CAPTCHA rows (the
-     subagent returns `question:` with the CAPTCHA kind and tab, no screenshot; main session posts the `Q<n>` alert).
-     The subagent may read the person's **Outlook tab** for verification links / codes (user Q4,
-     2026-11-29; read-only as rule 6) — give it the Outlook `pageId` in the brief.
+   - **Hand-off rows go to the `handoff` subagent** (user Q2 + Q16, 2026-11-29): a form takes 15–60
+     calls, and in the subagent each re-reads ~50k instead of the main context. It does 1–6 (Mark
+     applied / Mark skipped, close tabs, Start); the main session reads its one-line result, logs it,
+     and spot-checks with script A now and then. **Scope: all hand-off rows**, including login walls /
+     sign-ups / email codes (rule 6; it may read the person's Outlook tab, read-only — user Q4) and
+     CAPTCHA rows (it parks the row and returns the CAPTCHA kind + tab; you post the `Q<n>` alert).
+     The `#<row>` status in step B books its tokens to that row (*Tokens per apply* table).
    - **Can't finish** (CAPTCHA, login, MFA, closed job) → `blocker-fix`. To move on without
      applying: `#batchStart` again (second attempt exhausts the row) or `#batchSkip`.
    - **External Indeed**: bot fills, never submits; finish on the employer site if allowed, then Mark applied.
-3. Every blocker → `blocker-fix` (fix now, then fix for next time, then log).
+3. Every blocker → `blocker-fix` (fix now, then fix for next time, then log) — **batched** (2026-11-29;
+   12 per-bug bot-fix subagents cost 68M tokens in one session): during the run, put each site quirk
+   and bot bug in the run log's **Fix backlog** (one line: row, host, symptom, what worked). Site-skill
+   / `hosts.md` edits: one pass + one commit per ~10 rows or at a quiet moment, not per row. Bot code:
+   fix at once only when (a) it is a safety bug (wrong answer filled, wrong submit), (b) the batch
+   can't continue, or (c) ≥ 3 queued rows will hit the same blocker; everything else → ONE bot-fix
+   subagent for the whole backlog at the end of the session or in a long build stretch (`blocker-fix` §3.5).
    **Repeats (2026-11-17):** a fresh Load from sheet can bring back rows applied in earlier runs (#191 = #27, #216 = #44,
    #257 = #205). At each pause, grep `runs/*.md` for the company and search the person's Outlook
    ("Thank you for applying", "received your application") before applying; same company, any title (Avash + Lewis — user Q10 2026-11-29) already applied → Mark skipped
@@ -120,10 +152,12 @@ the Stop hooks relay to both. Terminal messages still work too.
    row by hand after the answer and **Mark applied**.
 4. Stop and tell the user on: cap reached, rate-limit / CAPTCHA storms, the same failure 3× on one site.
 
-**Session length (user Q16 B, 2026-11-29):** every call re-reads the whole context; after ~10 rows (or
-~300k context) write `runs/<date>-<id>.handover.md` (counters, rows on hold + their Q<n>, tab ids, open
-bot changes) and ask the user to start a fresh session (dashboard "Start headless run", *Continue* unticked,
-prompt "/bid avash all — resume from runs/<date>-<id>.handover.md").
+**Session length (user Q16 B, 2026-11-29 → automatic since the same day):** the context now compacts
+itself at ~150k (`.claude/settings.json` `autoCompactWindow`), which does what the "fresh session
+every ~10 rows" rule was for without the user restarting anything. Keep the run log current (rows on
+hold + their Q<n>, tab ids, fix backlog, pending reload) so a compaction or a restart loses nothing.
+A manual fresh session is still fine: dashboard "Start headless run", *Continue* unticked, prompt
+"/bid avash all — resume from runs/<date>-<id>.md".
 
 ## 3b. Run — Batch mode "Generate"
 
@@ -144,7 +178,7 @@ in this folder; read it only if the user re-enables `/bid both`.
 ## 4. Verify
 
 - Applied = confirmation seen on the page **and** the row is Applied (sheet `Applied M/D/YYYY`).
-- Optional: Gmail connector — confirmation emails in the session window (ask first).
+- Optional: confirmation mails in the session window — the person's Outlook tab, read-only (rule 6).
 - Built rows have `jd.txt`, `*_Resume.pdf`, `*_Cover Letter.pdf` in the output folder.
 
 ## 5. Close

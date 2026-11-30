@@ -1,5 +1,66 @@
 {
   "enableAllProjectMcpServers": true,
+  "autoCompactWindow": 150000,
+  "env": {
+    "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "150000"
+  },
+  "disableClaudeAiConnectors": true,
+  "skillOverrides": {
+    "site-ashby": "name-only",
+    "site-builtin": "name-only",
+    "site-dice": "name-only",
+    "site-greenhouse": "name-only",
+    "site-himalayas": "name-only",
+    "site-indeed": "name-only",
+    "site-jobgether": "name-only",
+    "site-jobright": "name-only",
+    "site-lever": "name-only",
+    "site-paylocity": "name-only",
+    "site-workday": "name-only",
+    "dataviz": "user-invocable-only",
+    "artifact-design": "user-invocable-only",
+    "artifact-diagramming": "user-invocable-only",
+    "artifact-capabilities": "user-invocable-only",
+    "keybindings-help": "user-invocable-only",
+    "code-review": "user-invocable-only",
+    "simplify": "user-invocable-only",
+    "ship-local": "user-invocable-only",
+    "steward": "user-invocable-only",
+    "fewer-permission-prompts": "user-invocable-only",
+    "claude-approvals": "user-invocable-only",
+    "schedule": "user-invocable-only",
+    "claude-api": "user-invocable-only",
+    "workflow-authoring": "user-invocable-only",
+    "run": "user-invocable-only",
+    "plugin-authoring": "user-invocable-only",
+    "init": "user-invocable-only",
+    "security-review": "user-invocable-only",
+    "anthropic-skills:built-in-browser": "user-invocable-only",
+    "anthropic-skills:chrome-browser": "user-invocable-only",
+    "anthropic-skills:computer-use": "user-invocable-only",
+    "anthropic-skills:deep-research": "user-invocable-only",
+    "anthropic-skills:docs": "user-invocable-only",
+    "anthropic-skills:docx": "user-invocable-only",
+    "anthropic-skills:email-signature-script-name": "user-invocable-only",
+    "anthropic-skills:google-workspace": "user-invocable-only",
+    "anthropic-skills:harbor-build": "user-invocable-only",
+    "anthropic-skills:harbor-bundle-validator": "user-invocable-only",
+    "anthropic-skills:harbor-calibrate": "user-invocable-only",
+    "anthropic-skills:harbor-fix": "user-invocable-only",
+    "anthropic-skills:harbor-idea": "user-invocable-only",
+    "anthropic-skills:harbor-idea-generator": "user-invocable-only",
+    "anthropic-skills:harbor-loop": "user-invocable-only",
+    "anthropic-skills:harbor-screen": "user-invocable-only",
+    "anthropic-skills:harbor-task-builder": "user-invocable-only",
+    "anthropic-skills:harbor-validate": "user-invocable-only",
+    "anthropic-skills:humanizer": "user-invocable-only",
+    "anthropic-skills:import-memory": "user-invocable-only",
+    "anthropic-skills:morning": "user-invocable-only",
+    "anthropic-skills:pdf": "user-invocable-only",
+    "anthropic-skills:pptx": "user-invocable-only",
+    "anthropic-skills:skill-creator": "user-invocable-only",
+    "anthropic-skills:xlsx": "user-invocable-only"
+  },
   "permissions": {
     "additionalDirectories": [
       "C:\\brightstar-bid-bot"
@@ -21,11 +82,20 @@
       "Bash(git status:*)",
       "Bash(git diff:*)",
       "Bash(git log:*)"
+    ],
+    "deny": [
+      "Artifact",
+      "Workflow",
+      "ReportFindings"
     ]
   },
   "hooks": {
     "SessionStart": [
-      { "hooks": [ { "type": "command", "command": "node \"C:/apply-control/dashboard/hook.js\"", "timeout": 10 } ] }
+      { "hooks": [ { "type": "command", "command": "node \"C:/apply-control/dashboard/hook.js\"", "timeout": 10 } ] },
+      { "matcher": "compact", "hooks": [ { "type": "command", "command": "node \"C:/apply-control/scripts/compact-hook.js\" post", "timeout": 10 } ] }
+    ],
+    "PreCompact": [
+      { "hooks": [ { "type": "command", "command": "node \"C:/apply-control/scripts/compact-hook.js\" pre", "timeout": 10 } ] }
     ],
     "UserPromptSubmit": [
       { "hooks": [ { "type": "command", "command": "node \"C:/apply-control/dashboard/hook.js\"", "timeout": 10 } ] }

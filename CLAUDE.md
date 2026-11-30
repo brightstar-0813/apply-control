@@ -28,15 +28,21 @@ EEO values. Session logs go in `runs/`.
 
 ## Token economy
 
-Real cost = model calls × context size (measured 2026-11-29: ~2,000 calls × ~450k context per
-session; tool output is minor). Fewer calls, smaller context: `wait-bot.js` instead of polls,
-snapshots to a file + grep, hand-off rows in a subagent (`apply-run` §3), `#<row>` in every
-`cli.js status` so the dashboard's *Tokens per apply* table books each row. Poll and inspect with `bot-operate` scripts A–D
-(`scripts/cdp/*.js` via `evaluate_script` `sourcePath`, < 1k tokens)
-instead of `take_snapshot` (5–30k) or screenshots; snapshot only when you need uids to act.
-No screenshots for the user (the dashboard doesn't show them); only when layout itself is the
-question. Pace polls to the work (2–3 min while generating). Read
-reference files (`hosts.md`, `recovery.md`, `reference.md`, `parallel.md`) only the section you need.
+Real cost = model calls × context size (measured 2026-11-29: 403M tokens in one 16 h session, 98 %
+context re-reads; tool output is minor). So:
+- **Fewer calls.** Several tool calls in ONE message whenever the later ones don't need the earlier
+  results. Wait with **foreground** `node scripts/wait-bot.js` (`apply-run` §3 loop: 3 calls per
+  hand-off row); no polling, no background waits (each completion wakes the session for 3–4
+  full-context calls), no message that only posts a status or a log line.
+- **Smaller context.** Hand-off rows → the `handoff` subagent (`.claude/agents/handoff.md`); the
+  context auto-compacts at 150k (`.claude/settings.json`), so session state lives in the run log.
+  Snapshots to a file + grep; inspect with `bot-operate` scripts A–D (`scripts/cdp/*.js` via
+  `evaluate_script` `sourcePath`, < 1k tokens) instead of `take_snapshot` (5–30k) or screenshots.
+  No screenshots for the user; only when layout itself is the question. Read reference files
+  (`hosts.md`, `recovery.md`, `reference.md`, `parallel.md`) only the section you need.
+- **Batch the fixes.** Site-skill edits and bot-code fixes go to the run log's Fix backlog and are
+  done in one pass (`blocker-fix` §3.5), not per row.
+- `#<row>` in every `cli.js status` so the dashboard's *Tokens per apply* table books each row.
 
 ## Hard rules
 

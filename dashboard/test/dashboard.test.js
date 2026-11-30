@@ -207,7 +207,7 @@ test('tokens: job key from status, dedupe by message id, per-job sums', () => {
 test('hook: dashboard messages are not delivered into subagent tool calls', async () => {
   const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'server.js'), 'utf8');
   assert.match(src, /isSubagentCall\(p\) \? null : pendingContext\(\)/);
-  const m = src.match(/function isSubagentCall\(p\) \{\n\s*return (.*);\n\}/);
+  const m = src.match(/function isSubagentCall\(p\) \{\r?\n\s*return (.*);\r?\n\}/); // checkout may be CRLF (autocrlf)
   const isSub = new Function('p', 'return ' + m[1]);
   assert.equal(isSub({ agent_id: 'a1' }), true);
   assert.equal(isSub({ transcript_path: String.raw`C:\p\sess\subagents\agent-a.jsonl` }), true);

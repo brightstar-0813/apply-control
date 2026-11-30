@@ -17,8 +17,8 @@ Generate, then Generate + Apply. Allow auto submit still comes from `profiles/<i
 1. `browser-connect` (bind profile, build probe) and `apply-run` §1–2 if the session is new
    (settings, Load from sheet, queue review, wait for the user's **go** — rule 4). Mid-session
    (queue already reviewed / running) → skip to step 2.
-2. Batch running mid-row → wait for the next pause (`node scripts/wait-bot.js <person> 60`,
-   run_in_background). A paused row being finished by a subagent → let it finish first (tell it not
+2. Batch running mid-row → wait for the next pause (`node scripts/wait-bot.js <person> 9`,
+   foreground, as `apply-run` §3 step A). A paused row being finished by a subagent → let it finish first (tell it not
    to press Start), so Start doesn't re-run that row and navigate its tab away.
 
 ## Phase 1 — build
@@ -26,8 +26,9 @@ Generate, then Generate + Apply. Allow auto submit still comes from `profiles/<i
    Verify with `scripts/cdp/bot-state.js` → `mode: "generate"`.
 2. Click **Start** (`#batchStart`). Pre-check and duplicate skips run in this mode too.
 3. `cli.js status "<Person> · build phase · <done>/<pending> built"` (no `#row`: queue-wide).
-4. Wait with `node scripts/wait-bot.js <person> 60` in the background — zero model calls while it
-   builds. On each wake:
+4. Wait with `node scripts/wait-bot.js <person> 60` in the background (the one place a background
+   wait is right: a build takes hours and nothing needs you) and end the turn — zero model calls
+   while it builds. On each wake, in ONE message (state read + the action + the next wait):
    - `Batch complete` → Phase 2.
    - A generation error / ChatGPT stall → `browser-connect` recovery row (reload ChatGPT tab, RDP
      check), then Start again. Same failure 3× → `#batchSkip` at the pause, note it, Start.
@@ -51,9 +52,10 @@ Generate, then Generate + Apply. Allow auto submit still comes from `profiles/<i
    value. Reload nothing (no code change).
 2. Click **Start**. The bot applies the `done` backlog from saved folders (no new ChatGPT build),
    Workday → Greenhouse → Lever → Ashby → Dice → hosted Indeed/Jobgether → hand-offs last.
-3. Loop as `apply-run` §3: wait-bot in the background; each pause → one subagent with
-   `templates/handoff-brief.md` (it closes the row and presses Start); CAPTCHA / question rows are
-   parked "On hold - Q<n>" with the tab open. Fresh session about every 10 hand-off rows (Q16 B).
+3. Loop as `apply-run` §3 (steps A–C): foreground `wait-bot.js <person> 9`; each pause → one
+   `handoff` subagent + `wait-bot.js … --subagent` in the same message (it closes the row and
+   presses Start); CAPTCHA / question rows are parked "On hold - Q<n>" with the tab open. The
+   context compacts itself at ~150k, so keep the run log current (no fresh-session rule any more).
 4. `Batch complete` → `apply-run` §4–5 (verify, run log, close).
 
 ## Log

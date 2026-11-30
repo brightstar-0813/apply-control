@@ -44,7 +44,7 @@ The bridge needs the bot window open (`popup.html?ctx=window`); closing it takes
 ```
 node dashboard/cli.js status "Avash · Dice · #24 Acme (Greenhouse) - filling custom questions"
 node dashboard/cli.js say "Q3 (Avash #24): hybrid in Austin? Options: Yes / No. Reply \"Q3 Yes\"."
-node dashboard/cli.js wait --timeout 600     # blocks until the user sends a dashboard message
+node scripts/wait-bot.js avash 9 --messages-only   # blocks until the user sends a dashboard message (no batch running)
 node dashboard/cli.js state                  # paused? open questions? pending approvals?
 node dashboard/cli.js tokens 30              # tokens per apply (for the run log)
 ```
@@ -59,9 +59,14 @@ These `cli.js` calls always pass the hook, even while paused.
 - **Questions**: use `say` with a `Q<n>` mid-run (the card appears at once); `slack-chat` still
   applies for numbering and wording. Don't also post the same question to Slack by hand. The Stop
   hook mirrors your final message there while `runs/.slack-live` exists.
-- **Waiting for an answer**: run `cli.js wait` (Bash/PowerShell, `run_in_background` or a Monitor)
-  instead of polling the Slack tab every 60 s. Keep working on rows that don't depend on the answer.
-  Check the Slack tab only as a fallback (e.g. dashboard down: `cli.js` prints "not reachable").
+- **Waiting for an answer**: no separate wait while the batch runs — every `scripts/wait-bot.js`
+  wait in the `apply-run` §3 loop ends early on a dashboard message and the message arrives with
+  its result. Keep working on rows that don't depend on the answer. Nothing else to do → end the
+  turn with the `Q<n>` (the answer wakes the session), or `wait-bot.js <person> 9 --messages-only`
+  in the foreground. Never a background `cli.js wait` / Monitor (each completion costs 3–4
+  full-context calls). Slack tab only as a fallback (dashboard down: `cli.js` prints "not reachable").
+- **Attach, don't send alone**: `cli.js status` / `say` go in the same message as the next real
+  tool call (several calls in one message run in order), never as a message of their own.
 - **No screenshots for the user** (user, 2026-11-29): the dashboard no longer shows them, and each
   one costs ~1.5k tokens that stay in context. Put the page state in the `Q<n>` text instead
   (question label, the options, the tab's URL).

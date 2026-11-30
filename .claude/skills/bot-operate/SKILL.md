@@ -28,14 +28,20 @@ scripts below return < 1k. Rules:
   `filePath: <scratchpad>/<tab>.snap.txt`, then `grep -n -i "load from sheet\|button \"Start"` on it.
   The bot window snapshot is ~95 KB (≈24k tokens) inline; the grep is ~100. Re-grep the same file
   for more uids until the page changes. Inline snapshots only for a form you must read as a whole.
-- **Waiting on the batch costs no model calls:** `node scripts/wait-bot.js avash 60` (run_in_background; one wait covers batch pauses AND dashboard messages — no separate `cli.js wait`)
-  returns only when the batch pauses / completes / goes offline. Prefer it over script-A polling.
+- **Waiting = one foreground call:** `node scripts/wait-bot.js <person> 9` (Bash, tool
+  `timeout: 600000`) returns when the batch pauses / completes / goes offline or a dashboard message
+  arrives; `--subagent` returns when a subagent stops. Not in the background (each background
+  completion wakes the session for 3–4 full-context calls) — except one `… 60` wait for a long
+  build stretch. Never script-A polling, never a separate `cli.js wait`. Loop: `apply-run` §3.
 
-**Where the tokens go (measured 2026-11-29 over 3 past sessions):** ~2,000 model calls per session,
-each re-reading the whole context (avg 400–460k tokens) → ~900M cache-read tokens. Tool output
-is minor. So the levers are (1) **fewer calls** — batch reads into one script, one `fill_form`
-instead of many `fill`/`click`, wait-bot instead of polls; (2) **smaller context** — hand-off rows
-in a subagent (`apply-run` §3), file snapshots, no inline screenshots. Per-apply numbers: dashboard
+**Where the tokens go (measured 2026-11-29, one 16 h session, 403M tokens, 98 % cache re-reads):**
+main session 224M (786 calls × 284k context; 150 idle wake-ups ≈ 40 % of it), hand-off subagents
+109M (36 rows, median 31 calls × 77k), bot-fix subagents 68M (12). Tool output is minor. Cost =
+**calls × context**, so: (1) **fewer calls** — several tool calls in one message, one `fill_form`
+instead of many `fill`/`click`, foreground waits, no status-only messages; (2) **smaller context** —
+auto-compaction at 150k (`.claude/settings.json`), hand-off rows in the `handoff` subagent
+(`apply-run` §3), file snapshots, no inline screenshots; (3) **bot fixes in one batch**
+(`blocker-fix` §3.5). Per-apply numbers: dashboard
 Live tab → *Tokens per apply* (`node dashboard/cli.js tokens`), booked by the `#<row>` in your
 `cli.js status` line — **post a status with `#<row>` before working a row**, and one without a row
 ("… · polling") after it, or the calls land on the wrong row. Queue-wide subagents (Outlook pre-check, row removals) → post a row-less status first (11-29: they were booked to #46).

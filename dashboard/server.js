@@ -46,6 +46,7 @@ function stateSnapshot() {
     busy: S.busy, paused: S.paused, stopReq: S.stopReq,
     status: db.get('statusText', ''), statusTs: db.get('statusTs', 0),
     session: db.get('session', null), lastEventTs,
+    subagentStopTs: db.get('subagentStopTs', 0), // last SubagentStop hook; `wait-bot.js --subagent` watches it
     waiting: waiters.size > 0,
     runner: runner.status(),
     runnerCfg: { enabled: cfg.runner.enabled, autoWake: cfg.runner.autoWake, permissionMode: cfg.runner.permissionMode, claudeFound: !!config.findClaude(cfg) },
@@ -278,6 +279,7 @@ function handleHook(body) {
       addEvent({ kind: 'notify', session, summary: clip(redactString(p.message || 'Notification'), 400) });
       return {};
     case 'SubagentStop':
+      db.set('subagentStopTs', Date.now());
       addEvent({ kind: 'subagent', session, summary: 'Sub-agent finished' });
       return {};
     default:

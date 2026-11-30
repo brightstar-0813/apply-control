@@ -44,7 +44,12 @@ Pick the cheapest durable fix:
 3. **New site** — host with no skill: copy `templates/site-skill/` → `.claude/skills/site-<name>/`,
    fill it from what you just did, add the host to the routing table in `site-other`, tell the user.
 4. **Cross-site lesson** → `bot-operate` / `apply-run`, not a site skill.
-5. **Bot code** — repeatable D/B, or a site worth an adapter:
+5. **Bot code** — repeatable D/B, or a site worth an adapter. **Batch it** (2026-11-29: 12 per-bug
+   bot-fix subagents cost 68M tokens in one session): fix at once only when (a) it is a safety bug
+   (wrong answer filled, wrong submit), (b) the batch can't continue, or (c) ≥ 3 queued rows will hit
+   the same blocker. Everything else → one line in the run log's **Fix backlog**, then ONE bot-fix
+   subagent for the whole backlog at session end or in a long build stretch: brief it with the
+   backlog lines + the files to touch, one `npm run check && npm test`, one commit, one reload.
    - Follow `C:\brightstar-bid-bot\.cursor\skills\brightstar-auto-apply\SKILL.md` (layers,
      invariants). Host quirks + submit policy → `ats/adapters.js` (+ `manifest.json` matches);
      DOM → `content/autofill.js`; batch apply rules → `batch-apply-policy.js`; Workday →
@@ -56,7 +61,8 @@ Pick the cheapest durable fix:
      `tests/chatgpt-sentinel.test.js` (uses `require` in ESM) — anything else failing is yours.
    - Reload in **each enabled profile** (`browser-connect` → Reload), re-bind, check console,
      retry the row.
-   - Don't commit unless the user asks; list changed files in the run log.
+   - Commit + push per CLAUDE.md rule 9 (non-critical: yourself once checks pass, bot `develop`;
+     critical / behaviour-changing → `Q<n>` first); list changed files in the run log.
 
 ## 4. Log
 
