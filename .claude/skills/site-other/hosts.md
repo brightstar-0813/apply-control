@@ -285,3 +285,16 @@ Mutual of Omaha emails a "Next Step: Online Questionnaire" later; mention it in 
   (e.g. via ZipRecruiter 1-Click Apply, which may leave no Outlook mail) → treat as already applied, Mark skipped
   "already applied (Breezy 409)". Seen: Proper Expression #138, 2026-11-29.
 - Long custom screeners (HubSpot / Salesforce ratings etc.) — answers in the profile file.
+
+## RippleHire (`<company>.ripplehire.com/candidate/?token=…#apply/job/<id>`)
+
+- The row's link may be only the portal token → the bot lands on another job (LTM #184 opened 908256 instead of
+  908775). Check the job title / id before filling.
+- Flow: "I Agree" consent → Phone + Email step → Continue → full form. The panel says "No application form" on the
+  first two steps and doesn't fill phone / email.
+- State / Country are server-search dropdowns: click the search box, type ("Virginia", "United"), click the result;
+  `fill` doesn't trigger the search. Native selects take `fill`.
+- Bot Autofill gaps: Zipcode, Ethnicity, VEVRAA, Disability (left "No Selection" but counted as Filled), consent
+  checkboxes, Yes/No radios — check them by hand.
+- LTM 2026-11-29: POST /candidate/candjobapply → HTTP 500 every try ("Unable to accept your application … Error ID")
+  — server side; row On hold, tab left open.
