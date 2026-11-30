@@ -267,3 +267,13 @@ Mutual of Omaha emails a "Next Step: Online Questionnaire" later; mention it in 
 ## Labur career portal (labur.com/material/views/labur/bullhorn/) — 2026-11-29, #139
 - Bullhorn OSCP portal is broken: `<main>` stays empty, console `[$injector:modulerr] … CareerPortal … vcRecaptcha is
   not available`; no-cache reload doesn't help → skip "portal broken". Don't call Bullhorn APIs from the page.
+
+## Turnberry Solutions (turnberrysolutions.com/careers/salesforce/<id>/) — 2026-11-29, #140 via Jobright
+- One-page Gravity Forms form (`gform_3`), Submit → `/careers/open-positions/application-submission-confirmation/`
+  ("Thank you … Qualified candidates will be contacted by a recruiter"). No cover-letter field. Location line under the
+  title (e.g. "New Brunswick, Remote").
+- Bot gaps (before bot d3a82ae / de907e2): Name sub-inputs labelled only "First" / "Last" stayed empty; the masked phone
+  ate the +1 → "(170) 370-5218" (type the 10 digits `7037052182`); race radio and "How did you hear" (Other) left empty
+  — set Asian / Other by hand. Gender / veteran (No = not a protected veteran) / disability / auth / sponsorship OK.
+- Hidden conditional fields (Graduation Date, GPA, Location Preference …) are Crew-only; `form-summary.js` may list
+  them, ignore them while hidden.
