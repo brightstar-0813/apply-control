@@ -260,7 +260,14 @@ per tenant (personal details, education, employer 1). Pages = checkForm.asp, rad
 custom selects = `<id>-edit` combobox, options `[role=option]` id `<q>-<VALUE>-ID` (mousedown+click). Submit button =
 `button.btn-submitApplication` (a breadcrumb toggle has the same text). Done = submitConfirm.asp "Your application has been
 submitted." It then offers an optional SolveTalent questionnaire (personality test) — the person's own, not Claude's.
-Mutual of Omaha emails a "Next Step: Online Questionnaire" later; mention it in the result.
+Mutual of Omaha emails a "Next Step: Online Questionnaire" later (two-day window); mention it in the result.
+- **That mail = the same SolveTalent assessment** (2026-12-01). Candidate site: mutualofomaha.com/careers "Sign In" →
+  `/apply/<tenant>/aw/applicationForm/default.asp` → email + **Login** (not the SSO Next) → "Login with emailed one-time
+  code" (never the LinkedIn / Google login) → `home.asp` lists the applications with their status and "You have been
+  requested to undertake an online assessment … Go to online test" → `onlineTesting/beginTest.asp` "Begin Questionnaire":
+  provider SolveTalent, about 10 minutes, **one sitting, no restart**; the Yes radio is preselected, Submit starts it.
+  Never press Submit there: the answers are the person's own self-descriptions → `Q<n>` (row, tab URL, due time), leave
+  the tab open on that page.
 
 ## Paycom (paycomonline.net/v4/ats) — 2026-11-29, Waterford.org #88 via Built In
 - Guest pre-form = "Getting You Started" modal (Legal First/Last Name, Email, Confirm Email, phone +1, SMS opt-in)
