@@ -33,6 +33,8 @@ ahead) → pick tomorrow. Two "I Accept" consents. Done = `/apply/success` "Than
 detects it. Resume via "Attach resume". Yes/No answers are checkbox pairs. Required **X (Twitter)** field, many
 required essay boxes, **SUBMIT APPLICATION** is a link. **Every form ends in a reCAPTCHA v2 checkbox** (human-only).
 The bot fills the form and pauses "A CAPTCHA is on the page"; its own apply tab is closed when the batch moves on.
+**On-hold jobs** (TriTech #82, 2026-12-01): the page says "Hiring for this position has been put on hold at this time." and
+has no form → Mark skipped as closed before filling anything.
 Routine (2026-11-18):
 1. Read the bot's tab (ids `resumator-<field>-value`, questionnaire checkboxes `resumator-checkbox-<qid>-1|2`
    = No|Yes); check the **Cover Letter textarea** — it can hold another row's letter (stale-letter bug) — and that
@@ -204,6 +206,8 @@ iCIMS login; alert the user at once, don't spend calls first.** Jobgether links 
 form found"). Location without leaving the tab: `fetch('/jobs/<id>/job?in_iframe=1')` → dataLayer `job.location` / `job.company`
 ("Remote, United States") + the JobPosting "Location:" line. Panel Autofill only ticks the privacy box here; Email needs `fill_form`
 (textbox "Email" in the content iframe).
+Job page link **"Submit a Referral"** is not the application (bot paused "Reached Submit (Submit a Referral)", ITC Federal #124,
+2026-12-01; fixed in bot 3a1eeb8) → use "Apply for this job online". ITC Federal (`careers-itcfederal`): hCaptcha after email + Next too.
 
 ## JazzHR on a custom domain (2026-11-29, Productiv #11: jobs.productiv.team)
 Recognise by `resumator-*` ids (no applytojob.com host). Resume upload: the "Attach resume" link opens no chooser →
