@@ -39,7 +39,8 @@ window: take_snapshot to a file, grep the row block (`uid=… "<row>"`, company 
 hybrid / Secret+ / not a real application) click **Mark skipped** and answer the prompt with
 `handle_dialog` (short reason). The queue list re-renders 2–3 s after each mark → wait, re-snapshot before
 the next click; verify with
-`(await chrome.storage.local.get("job_queue")).job_queue.find(x=>x.csvRow===N).applied`. Then close the row's
+`(await chrome.storage.local.get("job_queue")).job_queue.find(x=>x.csvRow===N)` → `applied: true` after Mark
+applied; after a skip `applied` stays `false` and the row has `skippedByHand: true` + `error: "Skipped — <reason>"`. Then close the row's
 tabs (`close_page`; never ChatGPT, Outlook, the bot window or another row's tab) and press the bot's
 **Start** (`button "Start"`). On `question:` / CAPTCHA: Mark skipped "On hold - <Q>", leave the tab open,
 press Start, and return the question. Never Mark applied without a seen confirmation.

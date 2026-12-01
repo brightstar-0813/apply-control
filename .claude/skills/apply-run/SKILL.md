@@ -67,6 +67,10 @@ the profile can't answer, behaviour-changing bot code.
    also skips, row by row, same-requisition / same-employer-and-title reposts of applied or built rows.
    A wrong skip → `precheck_restore` with `csvRow` is a state change: only on the user's say-so.
 5. Show the user; flag obvious misfits (wrong track, non-US, duplicates) and offer to remove them.
+   Pre-approved queue: **Remove** (row trash, `bot-operate` Queue list) before Start what the dry run does
+   not list but the profile file rules out or a run log shows as applied — hybrid / on-site for a
+   remote-only person, a non-US posting it missed (other currency, "Pan India"), a company applied to
+   in an earlier run, a posting that is not a job. One run-log line with each row and its reason.
 6. **New CSV / sheet load:** check pending rows have no `jobDir` from an older CSV (row numbers
    get reused; fixed in the bot 2026-11-15, still verify) and that Autofill is still on.
    (Hydration still points reposts at another row's folder by company + title — e.g. 11-22 rows
