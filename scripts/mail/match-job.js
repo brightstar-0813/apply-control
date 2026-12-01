@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 'use strict';
 // Finds the bot's output folder for a job a mail is about, so a reply can attach the exact resume that
-// was sent and read the JD. Folders: Downloads\<sheet tab>\{row}_{M-D}_{Company}-{Title}\ with jd.txt
+// was sent and read the JD. Folders: Downloads\<job folder>\{row}_{M-D}_{Company}-{Title}\ with jd.txt
 // ("Job Title: ...\nCompany: ...\nJD Link: ..."), *_Resume.pdf, *_Cover Letter.pdf. Row numbers repeat
 // across dates, so the match is on company (+ title), newest first.
-//   node scripts/mail/match-job.js <avash|lewis> --company "Acme Inc" [--title "Salesforce Developer"] [--domain acme.com]
+//   node scripts/mail/match-job.js <person> --company "Acme Inc" [--title "Salesforce Developer"] [--domain acme.com]
 const fs = require('node:fs');
 const path = require('node:path');
 const L = require('./lib');
@@ -73,17 +73,19 @@ function readJob(dir, name) {
   return job;
 }
 
+// Looks in every job folder of the person (L.jobDirs: the profile's "Job folders" row, else the sheet tabs).
 function matchJobs(p, { company, title, domain }, limit = 3) {
-  const dir = path.join(L.dirs().downloads, p.sheetTab);
-  let names = [];
-  try { names = fs.readdirSync(dir); } catch { return []; }
   const out = [];
-  for (const name of names) {
-    const job = readJob(dir, name);
-    if (!job) continue;
-    const c = companyScore(company, job.company, domain);
-    if (c < 0.5) continue;
-    out.push({ ...job, score: Math.round((c + (title ? 0.5 * titleScore(title, job.title) : 0)) * 100) / 100 });
+  for (const dir of L.jobDirs(p)) {
+    let names = [];
+    try { names = fs.readdirSync(dir); } catch { continue; }
+    for (const name of names) {
+      const job = readJob(dir, name);
+      if (!job) continue;
+      const c = companyScore(company, job.company, domain);
+      if (c < 0.5) continue;
+      out.push({ ...job, score: Math.round((c + (title ? 0.5 * titleScore(title, job.title) : 0)) * 100) / 100 });
+    }
   }
   out.sort((x, y) => y.score - x.score || (x.date < y.date ? 1 : x.date > y.date ? -1 : 0));
   return out.slice(0, limit);

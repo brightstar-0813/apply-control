@@ -299,7 +299,7 @@
     if (queue.length) parts.push('queued: ' + queue.map((q) => capName(q.person) + (q.mode === 'answers' ? ' (answers)' : '')).join(', '));
     $('mailRunning').hidden = !parts.length; $('mailRunning').textContent = parts.join(' · ');
     $('mailRun').disabled = m.held === 'stop' || !(m.people || []).length;
-    $('mailPeople').innerHTML = (m.people || []).map((p) => {
+    const rows = (m.people || []).map((p) => {
       const s = (m.persons || {})[p] || {};
       const busy = run && run.person === p;
       let res = 'no check yet', cls = '';
@@ -311,7 +311,14 @@
       const note = !s.ok && s.error && !busy ? s.error : (s.note || '');
       return `<li><span class="who">${esc(capName(p))}</span><span class="res ${cls}">${esc(res)}</span>` +
         `<span class="nt">${esc(note)}</span>${typeof s.cost === 'number' ? `<span class="cost">$${s.cost.toFixed(2)}</span>` : ''}</li>`;
-    }).join('');
+    });
+    // enabled in profiles/index.md, but a mail run cannot start for them yet (the server says why)
+    for (const x of m.notReady || []) {
+      rows.push(`<li><span class="who">${esc(capName(x.person))}</span><span class="res bad">not set up</span><span class="nt">${esc(x.why || '')}</span></li>`);
+    }
+    if (m.peopleError) rows.push(`<li><span class="who">Nobody</span><span class="res bad">no people list</span><span class="nt">${esc(m.peopleError)}</span></li>`);
+    else if (!rows.length) rows.push('<li><span class="nt">Nobody is set up for mail yet: an enabled row in profiles/index.md and a "## Mail replies" section in the profile file.</span></li>');
+    $('mailPeople').innerHTML = rows.join('');
   }
   $('mailOn').addEventListener('change', async (e) => {
     const on = e.target.checked; $('mailErr').textContent = ''; mailSaving = true;

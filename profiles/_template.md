@@ -34,10 +34,13 @@ that Chrome profile). The agent reads it live at bind time. No passwords or toke
 
 ## Mail replies
 Read by skill `mail-check` and `scripts/mail/lib.js` (`?` = not set). Keep the row names as they are.
+With this section and an enabled row in `profiles/index.md` the person is a mail person
+(`node scripts/mail/people.js` must say `ready`; skill `mail-check`, "Adding a person").
 
 | Mail setting | Value |
 |--------------|-------|
-| Mailbox | <the person's Outlook address; the signed-in mailbox must equal it> |
+| Mailbox | <the person's Outlook address (Outlook on the web only, no Gmail); the signed-in mailbox must equal it> |
+| Job folders | ? |
 | Time zone | America/New_York |
 | Interview windows | Mon-Fri 10:00-16:00 |
 | Notice | 24 h |
@@ -49,6 +52,8 @@ Read by skill `mail-check` and `scripts/mail/lib.js` (`?` = not set). Keep the r
 
 Reply mode: `draft-first (10)` = the first 10 replies are Outlook drafts the user approves, then
 positive replies send automatically; `draft` = always ask; `send` = always send.
+Job folders: folder names under Downloads where this person's job folders are, comma-separated;
+`?` = the person's sheet tab(s) from `profiles/index.md`.
 
 Shareable facts (the only facts a reply may state; anything else → ask `M<n>`; `ledger.js fact` adds the answer here):
 - Phone:

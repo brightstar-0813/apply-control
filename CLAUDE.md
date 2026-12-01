@@ -84,7 +84,7 @@ context re-reads; tool output is minor). So:
    - **Employer ATS sign-up walls:** create the account without asking, with the profile email and
      the bot's per-person ATS password (`password` / `DEFAULT_ATS_PASSWORD`), entered by the panel's
      **Autofill** — Claude never types, reads, logs or posts the password.
-   - **Mailbox:** Claude may read the person's own **Outlook tab** (Avash, Lewis) for verification
+   - **Mailbox:** Claude may read the person's own **Outlook tab** (enabled profiles) for verification
      links / codes and to check "already applied?" before an account wall. **Replies only through
      the `mail-check` skill** (user, 2026-11-30): in the thread (Reply / Reply all), to positive job
      mail, with facts from the `## Mail replies` section of `profiles/<id>.md`; drafts first while

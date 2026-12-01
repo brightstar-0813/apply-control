@@ -632,7 +632,7 @@ async function route(req, res) {
       return send(res, 200, { ok: true, mail: mail.status() });
     }
     if (b.action === 'run') {
-      const r = mail.run(b.person ? [String(b.person)] : cfg.mail.persons, 'check', 'manual');
+      const r = mail.run(b.person ? [String(b.person)] : null, 'check', 'manual'); // no person = everybody on the people list
       if (!r.ok) return send(res, 409, { error: r.error });
       return send(res, 200, { ...r, mail: mail.status() });
     }

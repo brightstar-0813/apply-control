@@ -59,7 +59,8 @@ function normCfg(c) {
     tz: c.tz || 'America/New_York',
     times,
     days: (Array.isArray(c.days) ? c.days : [1, 2, 3, 4, 5]).map(Number).filter((n) => n >= 0 && n <= 6),
-    persons: [...new Set((Array.isArray(c.persons) ? c.persons : ['avash', 'lewis']).map((p) => String(p).toLowerCase()).filter((p) => PERSON_RE.test(p)))],
+    // null = everybody on the people list (see fileLister); a list of short names only narrows and orders it
+    persons: Array.isArray(c.persons) ? [...new Set(c.persons.map((p) => String(p).toLowerCase()).filter((p) => PERSON_RE.test(p)))] : null,
     catchupMinutes: Number(c.catchupMinutes) > 0 ? Number(c.catchupMinutes) : 120,
     maxMinutes: Number(c.maxMinutes) > 0 ? Number(c.maxMinutes) : 25,
     model: c.model ? String(c.model) : null,
@@ -112,15 +113,71 @@ function isDashCli(tool, input) {
   return /^(Bash|PowerShell)$/.test(String(tool || '')) && /dashboard[\\/]+cli\.js/.test(String((input && input.command) || ''));
 }
 
-function createMail({ getCfg, db, makeRunner, addEvent, slack, pushState, broadcast, isStopped, isPaused }) {
+// Who the mail people are is not written in the dashboard. scripts/mail/lib.js reads it from profiles/index.md
+// (the Chrome profile rows the user enabled) and from each person's "## Mail replies" section, and gives rows
+// { key (short name), id, ids (bot profile ids), ready, why }. The files are read again every few seconds;
+// when they cannot be read the list fails, and a failed list means nobody (never a remembered list).
+const PEOPLE_TTL_MS = 3000;
+const NOT_ENABLED = 'not an enabled person in profiles/index.md';
+function fileLister() {
+  let at = 0, got = null;
+  const list = () => {
+    if (!got || Date.now() - at > PEOPLE_TTL_MS) {
+      at = Date.now();
+      try { got = { rows: require('../../scripts/mail/lib').mailPeople() }; } catch (e) { got = { error: (e && e.message) || String(e) }; }
+    }
+    if (got.error) throw new Error(got.error);
+    return got.rows;
+  };
+  list.refresh = () => { got = null; };
+  return list;
+}
+
+function createMail({ getCfg, db, makeRunner, addEvent, slack, pushState, broadcast, isStopped, isPaused, listPeople }) {
   const cfgNow = () => normCfg((getCfg() || {}).mail);
   const stopped = () => !!(isStopped && isStopped());
   const paused = () => !!(isPaused && isPaused());
   const push = () => { if (pushState) pushState(); };
+  const lister = listPeople || fileLister();
 
   let current = null;  // { person, mode, reason, started }
   let killReq = false; // STOP hit a running mail run: its remaining tool calls are denied
   let nextCache = null;
+
+  // The mail people right now. people: the short names that may run, in order (by name, or as mail.persons
+  // lists them); notReady: [{ person, why }] for enabled people a run cannot start for; error: why the list
+  // could not be read (then nobody runs); keyOf(name): short name for a short name or a bot profile id.
+  function roster() {
+    const c = cfgNow();
+    let rows = [], error = null;
+    try { rows = (lister() || []).filter((r) => r && PERSON_RE.test(String(r.key || ''))); }
+    catch (e) { error = clip(redactString(String((e && e.message) || e)), 300); }
+    const byKey = new Map(rows.map((r) => [r.key, r]));
+    const alias = new Map();
+    for (const r of rows) {
+      for (const id of [r.id, ...(Array.isArray(r.ids) ? r.ids : [])]) {
+        const k = String(id || '').toLowerCase();
+        if (k && !byKey.has(k)) alias.set(k, r.key);
+      }
+    }
+    const people = [], notReady = [];
+    for (const k of c.persons || [...byKey.keys()].sort()) {
+      const r = byKey.get(k);
+      if (r && r.ready) people.push(k);
+      else if (r) notReady.push({ person: k, why: clip(redactString(String(r.why || 'not set up for mail')), 300) });
+      else if (!error) notReady.push({ person: k, why: NOT_ENABLED });
+    }
+    const keyOf = (name) => { const k = String(name || '').trim().toLowerCase(); return byKey.has(k) ? k : alias.get(k) || k; };
+    const why = (k) => error || (notReady.find((x) => x.person === k) || {}).why
+      || (byKey.has(k) ? 'left out by mail.persons in the dashboard config' : NOT_ENABLED);
+    return { people, notReady, error, keyOf, why };
+  }
+  // A name from a caller -> the short name of a mail person, '' for anyone else. The person of the running
+  // mail run stays valid until that run ends.
+  function whoIs(name, r = roster()) {
+    const k = r.keyOf(name);
+    return r.people.includes(k) || (current && current.person === k) ? k : '';
+  }
 
   // Queue survives a server restart; entries older than the catch-up window are dropped.
   const queue = [];
@@ -169,7 +226,11 @@ function createMail({ getCfg, db, makeRunner, addEvent, slack, pushState, broadc
     while (queue.length && !started) {
       const next = queue.shift(); changed = true;
       const c = cfgNow();
-      if (!c.persons.includes(next.person)) continue;                          // person removed from the config meanwhile
+      const r = roster();
+      if (!r.people.includes(next.person)) {                                    // no longer a mail person (row switched off, profile file changed)
+        addEvent({ kind: 'mail', ok: false, summary: `[mail ${next.person}] Queued mail run dropped: ${r.why(next.person)}` });
+        continue;
+      }
       if (next.mode === 'answers' && !pendingFor(next.person)) continue;        // already picked up by an earlier run
       const file = settingsPath();
       // Fail closed: without its settings file a mail run would get the apply session's permissions.
@@ -228,8 +289,11 @@ function createMail({ getCfg, db, makeRunner, addEvent, slack, pushState, broadc
       if (slot) {
         db.set('mailLastSlot', slot.key);
         nextCache = null;
-        addEvent({ kind: 'mail', summary: `Mail check due (${slot.key}, ${c.tz}): ${c.persons.join(', ') || 'nobody configured'}` });
-        enqueue(c.persons, 'check', 'slot ' + slot.key.slice(11));
+        const r = roster();
+        const left = r.error ? ` - ${r.error}` : r.notReady.length ? `; not set up: ${r.notReady.map((x) => `${x.person} (${x.why})`).join(', ')}` : '';
+        addEvent({ kind: 'mail', ...(r.people.length ? {} : { ok: false }), summary: clip(`Mail check due (${slot.key}, ${c.tz}): ${r.people.join(', ') || 'nobody is set up for mail'}${left}`, 600) });
+        if (!r.people.length) slack.notify('mail-nobody', `:warning: *Mail check skipped* (${slot.key}): nobody is set up for mail. Check the dashboard.`, 6 * 3600e3);
+        enqueue(r.people, 'check', 'slot ' + slot.key.slice(11));
         push();
       }
     }
@@ -245,15 +309,21 @@ function createMail({ getCfg, db, makeRunner, addEvent, slack, pushState, broadc
     } catch { return null; }
   }
 
-  /** Queue runs by hand (dashboard "Check now") or for answers. Works with the schedule off; refused during STOP. */
+  /**
+   * Queue runs by hand (dashboard "Check now") or for answers; persons null = everybody on the people list.
+   * Works with the schedule off; refused during STOP.
+   */
   function run(persons, mode = 'check', reason = 'manual') {
     if (stopped()) return { ok: false, error: 'STOP is active. Press Resume first.' };
     if (!MODES.includes(mode)) return { ok: false, error: 'unknown mode' };
-    const c = cfgNow();
-    const list = (Array.isArray(persons) ? persons : [persons]).map((p) => String(p || '').toLowerCase()).filter(Boolean);
-    if (!list.length) return { ok: false, error: 'no person' };
-    const bad = list.filter((p) => !c.persons.includes(p));
-    if (bad.length) return { ok: false, error: 'not a mail person: ' + bad.join(', ') };
+    const r = roster();
+    const everybody = persons == null;
+    const list = everybody ? r.people : [...new Set((Array.isArray(persons) ? persons : [persons]).map((p) => r.keyOf(p)).filter(Boolean))];
+    if (!list.length) {
+      return { ok: false, error: everybody ? `nobody is set up for mail${r.error ? ': ' + r.error : ' (node scripts/mail/people.js says why)'}` : 'no person' };
+    }
+    const bad = list.filter((p) => !r.people.includes(p));
+    if (bad.length) return { ok: false, error: 'not a mail person: ' + bad.map((p) => `${clip(p, 40)} (${r.why(p)})`).join(', ') };
     const queued = enqueue(list, mode, reason);
     pump();
     push();
@@ -269,10 +339,12 @@ function createMail({ getCfg, db, makeRunner, addEvent, slack, pushState, broadc
       try { ts = nextSlot(now, c); } catch { /* bad tz in config */ }
       nextCache = { sig, ts };
     }
+    const r = roster();
     const persons = {};
-    for (const p of c.persons) persons[p] = personState(p);
+    for (const p of r.people) persons[p] = personState(p);
     return {
-      enabled: c.enabled, tz: c.tz, times: c.times.map((t) => `${pad(t.hh)}:${pad(t.mm)}`), days: c.days, people: c.persons,
+      enabled: c.enabled, tz: c.tz, times: c.times.map((t) => `${pad(t.hh)}:${pad(t.mm)}`), days: c.days,
+      people: r.people, notReady: r.notReady, peopleError: r.error,
       nextSlot: nextCache.ts,
       held: stopped() ? 'stop' : paused() ? 'pause' : null,
       running: current ? { person: current.person, mode: current.mode, started: current.started } : null,
@@ -286,9 +358,9 @@ function createMail({ getCfg, db, makeRunner, addEvent, slack, pushState, broadc
 
   /** New M<n> card (its own counter; never supersedes another card). Returns the M<n>. */
   function ask({ person, text, options }) {
-    const c = cfgNow();
-    const who = String(person || '').toLowerCase();
-    if (!c.persons.includes(who)) throw new Error('unknown person (use --person avash|lewis)');
+    const r = roster();
+    const who = whoIs(person, r);
+    if (!who) throw new Error(`unknown person "${clip(String(person || ''), 40)}" (mail people: ${r.people.join(', ') || 'nobody'})`);
     const body = clip(redactString(String(text || '')).trim(), 4000);
     if (!body) throw new Error('empty text');
     let opts = (Array.isArray(options) ? options : []).map((o) => clip(String(o).trim(), 60)).filter(Boolean).slice(0, 6);
@@ -311,9 +383,7 @@ function createMail({ getCfg, db, makeRunner, addEvent, slack, pushState, broadc
 
   /** Mail agent's note for the user: chat message (via "mail"), feed line, that person's last note; alert -> Slack. */
   function note({ person, text, alert }) {
-    const c = cfgNow();
-    let who = String(person || '').toLowerCase();
-    if (!c.persons.includes(who)) who = current ? current.person : '';
+    const who = whoIs(person) || (current ? current.person : '');
     const body = clip(redactString(String(text || '')).trim(), 6000);
     if (!body) throw new Error('empty text');
     const shown = `[mail${who ? ' ' + who : ''}] ${body}`;
@@ -327,7 +397,7 @@ function createMail({ getCfg, db, makeRunner, addEvent, slack, pushState, broadc
 
   /** Answers waiting for the mail agent (peek; `ack` removes). */
   function answers(person) {
-    const who = person ? String(person).toLowerCase() : null;
+    const who = person ? roster().keyOf(person) : null;
     return (db.get('mailAnswers', []) || []).filter((a) => !who || a.person === who);
   }
   function ack(mids) {
@@ -363,7 +433,7 @@ function createMail({ getCfg, db, makeRunner, addEvent, slack, pushState, broadc
     const list = (db.get('mailAnswers', []) || []).filter((a) => a.mid !== mid); // a later answer replaces the earlier one
     list.push({ mid, person: who, answer: clip(String(answer == null ? '' : answer).trim(), 2000), ts: Date.now() });
     db.set('mailAnswers', list.slice(-200));
-    if (kick && !stopped() && cfgNow().persons.includes(who)) { enqueue([who], 'answers', mid); pump(); }
+    if (kick && !stopped() && roster().people.includes(who)) { enqueue([who], 'answers', mid); pump(); }
     push();
     return true;
   }
@@ -372,8 +442,7 @@ function createMail({ getCfg, db, makeRunner, addEvent, slack, pushState, broadc
   function handleHook(body) {
     const p = (body && body.payload) || {};
     const ev = p.hook_event_name || (body && body.event);
-    let who = String((body && body.person) || '').toLowerCase();
-    if (!cfgNow().persons.includes(who)) who = current ? current.person : '';
+    const who = whoIs(body && body.person) || (current ? current.person : '');
     const tag = `[mail${who ? ' ' + who : ''}]`;
     switch (ev) {
       case 'PreToolUse':
@@ -418,7 +487,10 @@ function createMail({ getCfg, db, makeRunner, addEvent, slack, pushState, broadc
     return killed;
   }
 
-  return { tick, run, status, ask, note, answers, ack, onAnswer, handleHook, kill, skipDue, owns, runner };
+  /** Read the people files again at the next use (after profiles/index.md or a profile file changed). */
+  function refreshPeople() { if (typeof lister.refresh === 'function') lister.refresh(); }
+
+  return { tick, run, status, ask, note, answers, ack, onAnswer, handleHook, kill, skipDue, owns, refreshPeople, runner };
 }
 
 module.exports = { zonedParts, zonedToUtc, dueSlot, nextSlot, createMail };

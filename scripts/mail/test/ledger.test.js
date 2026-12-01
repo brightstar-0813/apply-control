@@ -332,7 +332,8 @@ test('bad input: unknown command, person, class, row', () => {
   const d = setup();
   try {
     assert.match(run(['frobnicate', 'avash']).out, /^usage:/);
-    assert.match(run(['start', 'carlos']).out, /unknown person/);
+    assert.match(run(['start', 'carlos']).out, /person "carlos" is not enabled/);
+    assert.match(run(['start', 'nobody']).out, /unknown person/);
     inbox(d, [row(1)]);
     ok(['new', 'avash']);
     assert.match(run(['add', 'avash', '--n', '1', '--class', 'maybe', '--action', 'none']).out, /--class must be one of/);

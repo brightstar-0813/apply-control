@@ -54,7 +54,12 @@ from the apply agent, so a mail check can work while an apply session is running
   run for that person. It never goes to the apply agent. Dismissing an `M<n>` card counts as
   `Discard` and starts no run.
 - **Live tab, Mail strip:** schedule on/off, next check (your time and Eastern), the running check,
-  the last result per person, and **Check now** (both persons, works with the schedule off).
+  the last result per person, and **Check now** (everybody, works with the schedule off).
+- **Who the mail people are** is not set in the dashboard. It is everybody whose Chrome profile is
+  enabled in `profiles/index.md` and whose `profiles/<id>.md` has a `## Mail replies` section with
+  a mailbox on Outlook on the web (`node scripts/mail/people.js` lists them). An enabled person who
+  is not set up shows in the Mail strip as "not set up", with the reason. If `profiles/index.md`
+  cannot be read, nobody runs.
 
 Config (`config.json` in the data folder; the schedule is off by default):
 
@@ -64,7 +69,7 @@ Config (`config.json` in the data folder; the schedule is off by default):
   "tz": "America/New_York",
   "times": ["09:00", "13:00", "17:00"],
   "days": [1, 2, 3, 4, 5],
-  "persons": ["avash", "lewis"],
+  "persons": null,
   "catchupMinutes": 120,
   "maxMinutes": 25,
   "model": null,
@@ -72,7 +77,8 @@ Config (`config.json` in the data folder; the schedule is off by default):
 }
 ```
 
-`days`: 0 = Sunday … 6 = Saturday, in `tz`. `catchupMinutes`: a slot missed because the server was
+`persons`: null = all mail people; a list of short names (`["avash"]`) only narrows and orders
+them, it cannot add anybody. `days`: 0 = Sunday … 6 = Saturday, in `tz`. `catchupMinutes`: a slot missed because the server was
 down or paused still runs if it is less than this late. `model`: null = the default model.
 `settingsFile`: null = `.claude/settings.mail.json` in the workspace. Switching the schedule on
 starts with the next slot; a slot already under way is not run.

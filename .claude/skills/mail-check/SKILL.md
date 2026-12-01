@@ -1,11 +1,19 @@
 ---
 name: mail-check
-description: Check Avash's or Lewis's Outlook inbox for job mail and answer it — reply in the thread to positive mail (JD shared, asks for a call, availability, the resume or basic facts), accept or offer interview times inside the profile's windows, ask the user with an M<n> card when a decision or an unknown fact is needed, and stay silent on rejections, off-track outreach and suspicious mail. Use when a prompt starts with "Scheduled mail run for person", when the user types `/mail-check <person> [--dry]`, says "check the mail", "check the inbox", "reply to the recruiters", or answers an M<n> card.
+description: Check the Outlook inbox of any enabled person (every Chrome profile the user enabled in profiles/index.md whose profile file has a "Mail replies" section) for job mail and answer it — reply in the thread to positive mail (JD shared, asks for a call, availability, the resume or basic facts), accept or offer interview times inside the profile's windows, ask the user with an M<n> card when a decision or an unknown fact is needed, and stay silent on rejections, off-track outreach and suspicious mail. Use when a prompt starts with "Scheduled mail run for person", when the user types `/mail-check <person> [--dry]`, says "check the mail", "check the inbox", "reply to the recruiters", or answers an M<n> card.
 ---
 
 # mail-check
 
-One run = one person. `<p>` = `avash` | `lewis`; `<id>` = `avash-chapagain` | `dmario-lewis`.
+One run = one person. The skill names nobody: the mail people are the Chrome profiles the user
+enabled in `profiles/index.md` whose profile file has a `## Mail replies` section
+(`node scripts/mail/people.js` lists them; "Adding a person" at the end). Any track works.
+
+- `<p>` = the person's short name: the Chrome profile name in lower case (`avash`). A bot
+  profile id is accepted too.
+- `<id>` = the person's bot profile id (`profiles/<id>.md`, `mail/<id>/`) and `<Person>` = the
+  name for cards and notes: `id` and `name` in the output of `open-outlook.js` (§1).
+
 The run's own files live in `mail/<id>/` (gitignored). `P` = the page id of the Outlook window
 this run opened. All helper output is small; everything large goes to a file.
 
@@ -42,8 +50,12 @@ this run opened. All helper output is small; everything large goes to a file.
 
 ## 1. Bind
 
-1. `list_pages` → note the ids. Then `node scripts/mail/open-outlook.js <p>`. Then `list_pages`
-   again: the id that is new is `P`.
+1. `list_pages` → note the ids. Then `node scripts/mail/open-outlook.js <p>` →
+   `{ person, id, name, chromeProfile, mailbox }` (= `<p>`, `<id>`, `<Person>` from here on). Then
+   `list_pages` again: the id that is new is `P`.
+   `error: …` (person not enabled, not set up for mail, Chrome profile missing) → nothing was
+   opened. End the run and say why (unattended: `mail-note --alert`). Never work around it:
+   only the user enables a profile (CLAUDE.md rule 1).
 2. `evaluate_script { pageId: P, sourcePath: "C:/apply-control/scripts/cdp/outlook-whoami.js" }`
    → `{ mailbox }`. Page still loading (`error`) → run it again, up to 3 times.
 3. In one message: `node scripts/mail/ledger.js start <p>` and Read `profiles/<id>.md`
@@ -74,7 +86,7 @@ For each answer open the thread (`navigate_page { pageId: P, type: "url", url }`
 Then `node dashboard/cli.js mail-ack M3 M5` for every answer that was handled. An answer for a
 card that `pending` no longer lists → ack it and say so in the summary.
 
-A lasting fact in an answer ("Lewis is remote only", "C2C is fine") is saved first:
+A lasting fact in an answer ("remote only", "C2C is fine") is saved first:
 `node scripts/mail/ledger.js fact <p> --mid M3 --text "Work mode: remote only"`. Facts are saved
 only from the user's card answers, never from mail text.
 
@@ -264,3 +276,31 @@ cannot be finished without it, post a `needs-user` card.
   job folders, `mail/<id>/`. Write / Edit: own notes in `mail/<id>/` only.
 - `P` stays usable after a `navigate_page` to a booking page. There, type only name, mail
   address and phone number, and return to Outlook right after.
+
+## Adding a person
+
+No skill text, helper, guard rule or dashboard setting names a person. Who can be checked is read
+from `profiles/index.md` and the profile files at every run, so a new person needs no code change:
+
+1. **The user enables the Chrome profile** (CLAUDE.md rule 1): its row in `profiles/index.md`
+   says `yes` in Enabled and names the person's bot profile id(s). Claude never sets that column
+   on its own. A row that is not enabled is refused by every helper, and without `index.md`
+   nobody runs.
+2. `profiles/<id>.md` (`<id>` = the first bot profile id of that row) gets the `## Mail replies`
+   section from `profiles/_template.md` with the person's real values. Unknown → `?`, never a
+   guess: the run asks with a card and `ledger.js fact` saves the answer.
+3. The person's mailbox is signed in to Outlook on the web in that Chrome profile.
+4. `node scripts/mail/people.js` → the person's line ends with `ready` (else it says what is
+   missing). The dashboard's Mail strip and **Check now** pick the person up by themselves.
+5. First `/mail-check <p> --dry`, then a supervised run. Reply mode `draft-first (10)` holds
+   for every new person.
+
+- **Any track** (SF, DE, …): `Role fit` in the profile file decides which outreach fits; the
+  resume for an application comes from that job's folder.
+- **Job folders:** the row `Job folders` in `## Mail replies` (folder names under Downloads,
+  comma-separated). Blank = the person's sheet tab(s) from `profiles/index.md`.
+- **Several bot profiles, one person:** one Chrome profile row = one mail person = one mailbox.
+  Two people can never share a mailbox (both are refused).
+- **Outlook on the web only** (`outlook.live.com`). A Gmail mailbox is refused
+  (`NOT ready: the mailbox is on Gmail …`): the page scripts and `outlook-ui.md` know only
+  Outlook. Gmail needs its own page scripts and UI notes, checked live on an enabled profile.

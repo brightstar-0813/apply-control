@@ -31,7 +31,8 @@ const DEFAULTS = {
     tz: 'America/New_York',
     times: ['09:00', '13:00', '17:00'],
     days: [1, 2, 3, 4, 5],     // 0 = Sunday ... 6 = Saturday
-    persons: ['avash', 'lewis'],
+    persons: null,             // null = everybody the user enabled in profiles/index.md who is set up for mail
+                               // (node scripts/mail/people.js). A list of short names only narrows and orders that
     catchupMinutes: 120,       // a missed slot still runs when the server comes up within this window
     maxMinutes: 25,            // watchdog: a longer mail run is killed
     model: null,               // null = Claude Code's default model

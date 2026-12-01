@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { setup, jobFolder, MAILBOX } = require('./helpers');
+const { setup, jobFolder, MAILBOX, CHROME, DANA } = require('./helpers');
 const L = require('../lib');
 const G = require('../guard');
 
@@ -44,7 +44,10 @@ test('no person, an unknown person or no input: deny', () => {
     const read = { tool_name: 'Read', tool_input: { file_path: path.join(d.profiles, ID + '.md') }, cwd: L.ROOT };
     assert.deepEqual(G.decide(read, ENV), { allow: true });
     assert.match(G.decide(read, {}).reason, /mail guard error: unknown person/);
-    assert.equal(G.decide(read, { BIDBOT_MAIL_PERSON: 'carlos' }).allow, false);
+    assert.match(G.decide(read, { BIDBOT_MAIL_PERSON: 'carlos' }).reason, /mail guard error: person "carlos" is not enabled/);
+    fs.rmSync(path.join(d.profiles, 'index.md')); // nobody is enabled without the index: every call is denied
+    assert.match(G.decide(read, ENV).reason, /mail guard error: .*index\.md is missing/);
+    d.index();
     assert.equal(G.decide(null, ENV).allow, false);
     assert.equal(G.decide({}, ENV).allow, false);
     assert.equal(G.decide({ tool_name: 'Read' }, ENV).allow, false);
@@ -300,6 +303,55 @@ test('Read: the skill, the own profile, job folders, own mail notes and mail log
       [path.join(d.runs, `2026-12-01-${ID}.md`), /reads only/], [path.join(d.runs, 'sub', `2026-12-01-${ID}-mail.md`), /reads only/],
       ['C:\\brightstar-bid-bot\\profiles.js', /reads only/], [path.join(os.homedir(), '.claude', 'settings.json'), /reads only/], [undefined, /no path/],
     ]) h.no('Read', { file_path: f }, re);
+  } finally { d.cleanup(); }
+});
+
+test('a person enabled in profiles/index.md gets the same fence: own files and every own job folder', () => {
+  const d = setup();
+  try {
+    d.index({ chrome: [...CHROME, DANA] });
+    d.profile('dana-quill', { Mailbox: 'dana.quill@outlook.com' });
+    const env = { BIDBOT_MAIL_PERSON: 'dana' };
+    const call = (name, ti) => G.decide({ tool_name: name, tool_input: ti, cwd: L.ROOT, session_id: 'sess-dana' }, env);
+    const dl = (...x) => path.join(d.downloads, ...x);
+    const pdf = (tab) => path.join(jobFolder(d.downloads, tab, '4_11-30_Acme-Engineer', { title: 'Engineer', company: 'Acme Inc' }), 'Person_Resume.pdf');
+    const [sf, de, avash, apps] = ['Dana-SF', 'Dana-DE', 'Avash-SF', 'Applications-Dana'].map(pdf);
+
+    for (const f of [path.join(d.profiles, 'dana-quill.md'), path.join(d.mail, 'dana-quill', 'inbox.json'), dl('Dana-SF', 'x', 'jd.txt'), dl('Dana-DE', 'x', 'jd.txt'), path.join(d.runs, '2026-12-01-dana-quill-mail.md')]) {
+      assert.deepEqual(call('Read', { file_path: f }), { allow: true }, f);
+    }
+    for (const f of [path.join(d.profiles, ID + '.md'), path.join(d.profiles, 'dana-quill-de.md'), path.join(d.profiles, 'index.md'), path.join(d.mail, ID, 'inbox.json'), dl('Avash-SF', 'x', 'jd.txt'), dl('Applications-Dana', 'x', 'jd.txt')]) {
+      assert.match(call('Read', { file_path: f }).reason, /reads only/, f);
+    }
+    for (const cmd of ['node scripts/mail/ledger.js start dana', 'node scripts/mail/ledger.js start dana-quill-de', 'node scripts/mail/match-job.js dana-quill --company Acme', 'node dashboard/cli.js mail-answers --person dana']) {
+      assert.deepEqual(call('Bash', { command: cmd }), { allow: true }, cmd);
+    }
+    assert.match(call('Bash', { command: 'node scripts/mail/ledger.js start avash' }).reason, /this run is for dana/);
+    assert.match(call('Bash', { command: 'node dashboard/cli.js mail-answers --person avash' }).reason, /this run is for dana/);
+    assert.equal(call('Bash', { command: 'node scripts/mail/people.js' }).allow, false); // not a helper of an unattended run
+
+    // page tools: only after outlook-whoami.js returned this person's mailbox
+    const whoami = (mailbox) => G.recordWhoami({
+      tool_name: MCP + 'evaluate_script', tool_input: { sourcePath: cdp('outlook-whoami.js'), pageId: 9 }, cwd: L.ROOT, session_id: 'sess-dana',
+      tool_response: [{ type: 'text', text: whoamiText(mailbox) }],
+    }, env);
+    assert.equal(whoami(MAILBOX), false);
+    assert.equal(whoami('dana.quill@outlook.com'), true);
+    const up = (f) => call(MCP + 'upload_file', { pageId: 9, uid: '1_9', filePaths: [f] });
+    assert.deepEqual([up(sf), up(de)], [{ allow: true }, { allow: true }]);
+    assert.match(up(avash).reason, /attach only/);
+    assert.match(up(apps).reason, /attach only/);
+
+    // the profile's "Job folders" row replaces the sheet tabs
+    d.profile('dana-quill', { Mailbox: 'dana.quill@outlook.com', 'Job folders': 'Applications-Dana' });
+    assert.deepEqual(up(apps), { allow: true });
+    assert.match(up(sf).reason, /attach only/);
+    assert.deepEqual(call('Read', { file_path: dl('Applications-Dana', 'x', 'jd.txt') }), { allow: true });
+
+    // the row is switched off while a run is going: everything is denied from the next call on
+    d.index({ chrome: [...CHROME, ['`Profile 4`', 'Dana', 'dana-quill, dana-quill-de', 'no']] });
+    assert.match(call('Read', { file_path: path.join(d.profiles, 'dana-quill.md') }).reason, /mail guard error: .*not enabled/);
+    assert.match(up(apps).reason, /mail guard error/);
   } finally { d.cleanup(); }
 });
 

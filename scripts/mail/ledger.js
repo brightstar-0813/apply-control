@@ -16,7 +16,7 @@ const OVERLAP_MS = 2 * 3600e3;         // later checks re-list 2 h before the la
 const PAD_MS = 30 * 60e3;              // free time kept around a booked interview
 const HALF_HOUR = 30 * 60e3;
 
-const USAGE = `usage: node scripts/mail/ledger.js <command> <avash|lewis> [options]
+const USAGE = `usage: node scripts/mail/ledger.js <command> <person> [options]
   start                                   mailbox, now, since, reply mode, open M<n> items, booked interviews
   new [--file f] [--append] [--folder name]        rows of mail/<id>/inbox.json not handled yet, numbered (-> mail/<id>/new.json):
                                           rows to judge in full, routine rows (receipt, code, alert, ours) one line per sender

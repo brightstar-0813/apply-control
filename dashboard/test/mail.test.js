@@ -42,7 +42,13 @@ function fakeMailRunner(opts) {
 }
 runnerMod.createRunner = (opts) => (opts.label === 'Mail run' ? fakeMailRunner(opts) : realCreateRunner(opts));
 
-const { zonedParts, zonedToUtc, dueSlot, nextSlot } = require('../lib/mail');
+// Who the mail people are is read from profiles/index.md and the profile files (scripts/mail/lib.js).
+// Temp copies stand in for them: Avash and Lewis enabled, as on the real machine; Dana is a made-up third person.
+const MH = require('../../scripts/mail/test/helpers');
+const PEOPLE = MH.setup();
+test.after(() => PEOPLE.cleanup());
+
+const { zonedParts, zonedToUtc, dueSlot, nextSlot, createMail } = require('../lib/mail');
 
 const NY = 'America/New_York';
 const CFG = { enabled: true, tz: NY, times: ['09:00', '13:00', '17:00'], days: [1, 2, 3, 4, 5], persons: ['avash', 'lewis'], catchupMinutes: 120 };
@@ -295,6 +301,89 @@ function runCli(args, extraEnv = {}) {
   });
 }
 
+// ---------- who the mail people are (createMail with a people list and a store of its own) ----------
+
+function laneWith(rows, mailCfg = {}) {
+  const store = new Map(), events = [], pings = [], runs = [];
+  let active = false, onExit = null;
+  const db = {
+    get: (k, dflt) => (store.has(k) ? store.get(k) : dflt), set: (k, v) => { store.set(k, v); },
+    openQuestions: () => [], addQuestion: () => {}, addMessage: () => {},
+  };
+  const lane = createMail({
+    getCfg: () => ({ mail: { ...CFG, persons: null, settingsFile: SETTINGS, ...mailCfg } }), db,
+    makeRunner: (o) => { onExit = o.onExit; return { start(x) { active = true; runs.push(x); }, running: () => active, kill: () => false, status: () => ({ running: active }) }; },
+    addEvent: (e) => events.push(e), slack: { notify: (...a) => pings.push(a) },
+    listPeople: () => { if (rows.error) throw new Error(rows.error); return rows.list; },
+  });
+  return { lane, events, pings, runs, end: (code = 0) => { active = false; onExit({ code }); } };
+}
+
+test('mail people: the people list decides, mail.persons only narrows and orders it, no list means nobody', () => {
+  const row = (key, ready = true, why = '') => ({ key, id: key + '-x', ids: [key + '-x', key + '-de'], ready, why });
+  const NOT_SET = 'the Mailbox row under "## Mail replies" is not set';
+  const NOT_ENABLED = 'not an enabled person in profiles/index.md';
+  const rows = { list: [row('lewis'), row('avash'), row('dana', false, NOT_SET)] };
+
+  let L = laneWith(rows);
+  let st = L.lane.status();
+  assert.deepEqual(st.people, ['avash', 'lewis']); // by name, whatever the order of the rows
+  assert.deepEqual(st.notReady, [{ person: 'dana', why: NOT_SET }]);
+  assert.equal(st.peopleError, null);
+  assert.deepEqual(Object.keys(st.persons), ['avash', 'lewis']);
+  assert.deepEqual(L.lane.run(['dana']), { ok: false, error: `not a mail person: dana (${NOT_SET})` });
+  assert.deepEqual(L.lane.run(['carlos']), { ok: false, error: `not a mail person: carlos (${NOT_ENABLED})` });
+  assert.throws(() => L.lane.ask({ person: 'dana', text: 'x' }), /unknown person "dana" \(mail people: avash, lewis\)/);
+  assert.equal(L.runs.length, 0);
+  // a bot profile id names its person; no name at all = everybody on the list
+  assert.equal(L.lane.run(['LEWIS-de']).ok, true);
+  assert.equal(L.runs[0].env.BIDBOT_MAIL_PERSON, 'lewis');
+  assert.equal(L.lane.run(null).queued, 1); // avash; lewis is the running check
+  // somebody who stops being a mail person while queued is dropped, and the feed says why
+  rows.list = [row('lewis')];
+  L.end();
+  assert.equal(L.runs.length, 1);
+  assert.ok(L.events.some((e) => e.ok === false && e.summary === `[mail avash] Queued mail run dropped: ${NOT_ENABLED}`));
+  // a due slot queues the people who are ready and names the ones who are not
+  rows.list = [row('lewis'), row('avash'), row('dana', false, 'the profile file is missing')];
+  L.lane.tick(utc(2027, 3, 1, 14, 5)); // Monday 09:05 EST
+  assert.ok(L.events.some((e) => e.ok === undefined && e.summary === 'Mail check due (2027-03-01 09:00, America/New_York): avash, lewis; not set up: dana (the profile file is missing)'));
+  assert.equal(L.runs.length, 2);
+  assert.equal(L.runs[1].env.BIDBOT_MAIL_PERSON, 'avash');
+  assert.deepEqual(L.pings, []);
+
+  // mail.persons in the dashboard config: narrows and orders, never adds anybody
+  L = laneWith(rows, { persons: ['lewis', 'Zed', 'dana', 'avash', 'lewis'] });
+  st = L.lane.status();
+  assert.deepEqual(st.people, ['lewis', 'avash']);
+  assert.deepEqual(st.notReady, [{ person: 'zed', why: NOT_ENABLED }, { person: 'dana', why: 'the profile file is missing' }]);
+  L = laneWith(rows, { persons: ['lewis'] });
+  assert.deepEqual([L.lane.status().people, L.lane.status().notReady], [['lewis'], []]);
+  assert.deepEqual(L.lane.run(['avash']), { ok: false, error: 'not a mail person: avash (left out by mail.persons in the dashboard config)' });
+  assert.equal(L.lane.run(null).queued, 1);
+  assert.equal(L.runs[0].env.BIDBOT_MAIL_PERSON, 'lewis');
+
+  // nobody enabled
+  L = laneWith({ list: [] });
+  assert.deepEqual([L.lane.status().people, L.lane.status().peopleError], [[], null]);
+  assert.deepEqual(L.lane.run(null), { ok: false, error: 'nobody is set up for mail (node scripts/mail/people.js says why)' });
+
+  // the list cannot be read (no profiles/index.md): nobody, also when the config names people
+  for (const persons of [null, ['avash', 'lewis']]) {
+    L = laneWith({ error: 'C:/x/profiles/index.md is missing: it says who is enabled (CLAUDE.md rule 1), so nobody is' }, { persons });
+    st = L.lane.status();
+    assert.deepEqual([st.people, st.notReady], [[], []]);
+    assert.match(st.peopleError, /index\.md is missing/);
+    assert.match(L.lane.run(null).error, /^nobody is set up for mail: .*index\.md is missing/);
+    assert.match(L.lane.run(['avash']).error, /^not a mail person: avash \(.*index\.md is missing/);
+    assert.throws(() => L.lane.ask({ person: 'avash', text: 'x' }), /unknown person "avash" \(mail people: nobody\)/);
+    L.lane.tick(utc(2027, 3, 1, 14, 5));
+    assert.equal(L.runs.length, 0);
+    assert.ok(L.events.some((e) => e.ok === false && /^Mail check due \(2027-03-01 09:00, America\/New_York\): nobody is set up for mail - .*index\.md is missing/.test(e.summary)));
+    assert.deepEqual(L.pings.map((p) => p[0]), ['mail-nobody']);
+  }
+});
+
 test('mail lane in the server', async (t) => {
   const { server, db, runner, mail } = require('../server');
   await new Promise((r) => (server.listening ? r() : server.once('listening', r)));
@@ -321,7 +410,8 @@ test('mail lane in the server', async (t) => {
   await t.test('defaults: schedule off, both persons, own runner instance', async () => {
     const st = await state();
     assert.equal(st.mail.enabled, false);
-    assert.deepEqual(st.mail.people, ['avash', 'lewis']);
+    assert.deepEqual(st.mail.people, ['avash', 'lewis']); // the enabled rows of profiles/index.md, not a list in the dashboard
+    assert.deepEqual([st.mail.notReady, st.mail.peopleError], [[], null]);
     assert.deepEqual(st.mail.times, ['09:00', '13:00', '17:00']);
     assert.deepEqual(st.mail.days, [1, 2, 3, 4, 5]);
     assert.equal(st.mail.tz, NY);
@@ -700,6 +790,69 @@ test('mail lane in the server', async (t) => {
     assert.equal(r.body.mail.running.person, 'avash');
     fake.end(0);
     assert.equal((await state()).mail.persons.avash.ok, true);
+  });
+
+  await t.test('the mail people are the enabled rows of profiles/index.md: a new person needs no code change', async () => {
+    const run = (person) => req('POST', '/api/mail', person ? { action: 'run', person } : { action: 'run' }, A);
+    const lane = async () => { mail.refreshPeople(); return (await state()).mail; };
+
+    // Dana's Chrome profile is enabled in index.md, but she has no profile file yet
+    PEOPLE.index({ chrome: [...MH.CHROME, MH.DANA] });
+    let m = await lane();
+    assert.deepEqual([m.people, m.notReady, m.peopleError], [['avash', 'lewis'], [{ person: 'dana', why: 'the profile file is missing' }], null]);
+    let r = await run('dana');
+    assert.equal(r.status, 409);
+    assert.match(r.body.error, /not a mail person: dana \(the profile file is missing\)/);
+    r = await req('POST', '/cli/mail-ask', { person: 'dana', text: 'x' }, H);
+    assert.equal(r.status, 400);
+    assert.match(r.body.error, /unknown person "dana" \(mail people: avash, lewis\)/);
+
+    // with a "## Mail replies" section and a mailbox of her own she is a mail person like the others
+    PEOPLE.profile('dana-quill', { Mailbox: 'third.person@outlook.com' });
+    m = await lane();
+    assert.deepEqual([m.people, m.notReady], [['avash', 'dana', 'lewis'], []]);
+    const n = mailRuns.length;
+    r = await run('dana-quill-de'); // a bot profile id of her row names her too
+    assert.equal(r.status, 200);
+    assert.equal(r.body.mail.running.person, 'dana');
+    assert.match(mailRuns[n].prompt, /person "dana", mode "check"/);
+    assert.deepEqual(mailRuns[n].env, { BIDBOT_MAIL_RUN: '1', BIDBOT_MAIL_PERSON: 'dana' });
+    const mid = await ask('dana-quill', 'Reply to Epsilon: yes, Thursday works.');
+    assert.match(String(mid), /^M\d+$/);
+    assert.equal((await card(mid)).text, `${mid} (Dana mail): Reply to Epsilon: yes, Thursday works.`);
+    fake.end(0);
+    assert.equal((await lane()).persons.dana.ok, true);
+
+    // "Check now" for everybody, then her row is switched off again: her queued run is dropped, the others run
+    r = await run();
+    assert.deepEqual([r.body.mail.running.person, r.body.mail.queue], ['avash', [{ person: 'dana', mode: 'check' }, { person: 'lewis', mode: 'check' }]]);
+    PEOPLE.index();
+    mail.refreshPeople();
+    fake.end(0);
+    m = await lane();
+    assert.deepEqual([m.people, m.notReady, m.running.person, m.queue], [['avash', 'lewis'], [], 'lewis', []]);
+    assert.ok(has(await feed(), /^\[mail dana\] Queued mail run dropped: not an enabled person in profiles\/index\.md$/, 'mail'));
+    fake.end(0);
+    assert.equal(mailRuns.length, n + 3);
+    // her card is still there; answering it starts no run for somebody who is not enabled
+    const c = await card(mid);
+    assert.deepEqual((await req('POST', `/api/questions/${c.id}/answer`, { answer: 'Send' }, A)).body, { ok: true, mail: true });
+    assert.equal(mailRuns.length, n + 3);
+    assert.equal((await run('dana')).status, 409);
+
+    // no index.md = nobody is enabled: nothing runs, and the state says why
+    fs.rmSync(path.join(PEOPLE.profiles, 'index.md'));
+    m = await lane();
+    assert.deepEqual([m.people, m.notReady], [[], []]);
+    assert.match(m.peopleError, /index\.md is missing/);
+    r = await run();
+    assert.equal(r.status, 409);
+    assert.match(r.body.error, /^nobody is set up for mail: .*index\.md is missing/);
+    assert.equal((await run('avash')).status, 409);
+    assert.equal(mailRuns.length, n + 3);
+    PEOPLE.index();
+    m = await lane();
+    assert.deepEqual([m.people, m.notReady, m.peopleError, m.running, m.queue], [['avash', 'lewis'], [], null, null, []]);
   });
 
   await t.test('the apply lane is as it was', async () => {

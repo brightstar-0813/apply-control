@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { setup, jobFolder, profileText } = require('./helpers');
+const { setup, jobFolder, profileText, MAILBOX2, CHROME, DANA } = require('./helpers');
 const L = require('../lib');
 const M = require('../match-job');
 const O = require('../open-outlook');
@@ -60,7 +60,15 @@ test('matchJobs: by company, then title, newest first; only the person\'s own fo
 
     assert.deepEqual(M.matchJobs(avash, { company: 'Initech' }), []);
     assert.equal(M.matchJobs(L.person('lewis'), { company: 'Acme' }).length, 1);
-    assert.deepEqual(M.matchJobs({ sheetTab: 'Nobody-SF' }, { company: 'Acme' }), []);
+    assert.deepEqual(M.matchJobs({ sheetTabs: ['Nobody-SF'] }, { company: 'Acme' }), []);
+    assert.deepEqual(M.matchJobs({ sheetTabs: [] }, { company: 'Acme' }), []);
+
+    // every job folder of the person is searched: two sheet tabs (SF and DE), or the profile's "Job folders" row
+    const de = jobFolder(d.downloads, 'Avash-DE', '3_11-29_Acme-Data Engineer', { title: 'Data Engineer', company: 'Acme Inc' });
+    assert.deepEqual(M.matchJobs({ sheetTabs: ['Avash-SF', 'Avash-DE', 'Nobody-SF'] }, { company: 'Acme' }).map((h) => h.folder), [de, arch, dev]);
+    d.profile('avash-chapagain', { 'Job folders': 'Avash-DE, Applications-Avash' });
+    assert.deepEqual(M.matchJobs(avash, { company: 'Acme' }).map((h) => h.folder), [de]);
+    d.profile('avash-chapagain');
 
     const cli = (...args) => spawnSync(process.execPath, [path.join(__dirname, '..', 'match-job.js'), ...args], { encoding: 'utf8' });
     let r = cli('avash', '--company', 'Acme', '--title', 'Salesforce Developer');
@@ -69,7 +77,8 @@ test('matchJobs: by company, then title, newest first; only the person\'s own fo
     assert.match(JSON.parse(cli('avash', '--company', 'Initech').stdout).note, /no job folder/);
     r = cli('avash');
     assert.deepEqual([r.status, r.stdout.trim()], [1, 'error: give --company (and --title / --domain if known)']);
-    assert.match(cli('carlos', '--company', 'Acme').stdout, /^error: unknown person/);
+    assert.match(cli('carlos', '--company', 'Acme').stdout, /^error: person "carlos" is not enabled/);
+    assert.match(cli('nobody', '--company', 'Acme').stdout, /^error: unknown person/);
   } finally { d.cleanup(); }
 });
 
@@ -84,18 +93,41 @@ test('open-outlook: a new window of the person\'s own Chrome profile; nothing op
     const plan = O.plan('lewis');
     assert.equal(plan.exe, process.execPath);
     assert.deepEqual(plan.args, O.chromeArgs(L.person('lewis')));
-    assert.deepEqual([plan.out.person, plan.out.chromeProfile, plan.out.mailbox], ['lewis', 'Profile 1', 'test.person@outlook.com']);
+    assert.deepEqual([plan.out.person, plan.out.id, plan.out.name, plan.out.chromeProfile, plan.out.mailbox], ['lewis', 'dmario-lewis', 'Lewis', 'Profile 1', MAILBOX2]);
 
-    assert.throws(() => O.plan('carlos'), /unknown person/);
+    assert.throws(() => O.plan('carlos'), /is not enabled/);
     assert.throws(() => O.plan('Profile 3'), /unknown person/);
     fs.writeFileSync(path.join(d.profiles, 'avash-chapagain.md'), profileText({ Mailbox: '?' }));
     assert.throws(() => O.plan('avash'), /Mailbox row .* is not set/);
     fs.writeFileSync(path.join(d.profiles, 'avash-chapagain.md'), '# Profile\n');
     assert.throws(() => O.plan('avash'), /no "## Mail replies" section/);
+    d.profile('avash-chapagain', { Mailbox: 'someone@gmail.com' });
+    assert.throws(() => O.plan('avash'), /Gmail.*nothing opened/);
+    d.profile('avash-chapagain', { Mailbox: MAILBOX2 }); // the same mailbox as Lewis's file
+    assert.throws(() => O.plan('avash'), /Mailbox row is the same as in profiles\/dmario-lewis\.md/);
+    assert.throws(() => O.plan('lewis'), /Mailbox row is the same/);
+    d.profile('avash-chapagain');
+
+    // a newly enabled person opens in the folder of that person's row
+    d.index({ chrome: [...CHROME, DANA] });
+    d.profile('dana-quill', { Mailbox: 'dana.quill@outlook.com' });
+    assert.deepEqual(O.plan('dana-quill-de').args, ['--profile-directory=Profile 4', '--new-window', 'https://outlook.live.com/mail/0/']);
+
+    // Chrome itself must know the folder under the same name: an unknown folder would be created as a
+    // new profile, and a row with the wrong folder would open somebody else's
+    d.chromeNames({ Default: 'Carlos', 'Profile 1': 'Lewis', 'Profile 2': 'Avash', 'Profile 3': 'Tools' });
+    assert.throws(() => O.plan('dana'), /Chrome has no profile folder "Profile 4".*nothing opened/);
+    d.chromeNames({ 'Profile 1': 'Lewis', 'Profile 2': 'Avash', 'Profile 4': 'Tools' });
+    assert.throws(() => O.plan('dana'), /Chrome calls profile folder "Profile 4" "Tools".*nothing opened/);
+    assert.equal(O.plan('avash').out.chromeProfile, 'Profile 2');
+    fs.writeFileSync(path.join(d.chrome, 'Local State'), 'not json');
+    assert.throws(() => O.plan('avash'), /cannot read Chrome's profile list/);
+    fs.rmSync(path.join(d.chrome, 'Local State'));
+    assert.throws(() => O.plan('avash'), /cannot read Chrome's profile list/);
 
     const r = spawnSync(process.execPath, [path.join(__dirname, '..', 'open-outlook.js'), 'carlos'], { encoding: 'utf8' });
     assert.equal(r.status, 1);
-    assert.match(r.stdout, /^error: unknown person/);
+    assert.match(r.stdout, /^error: person "carlos" is not enabled/);
   } finally {
     if (saved == null) delete process.env.BIDBOT_CHROME; else process.env.BIDBOT_CHROME = saved;
     d.cleanup();

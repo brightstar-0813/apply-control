@@ -55,7 +55,7 @@ function ctxOf(input, env) {
   return {
     p, cwd: input.cwd || L.ROOT, session: String(input.session_id || ''),
     mailDir: path.join(d.mail, p.id), runs: d.runs,
-    profile: path.join(d.profiles, p.id + '.md'), jobs: path.join(d.downloads, p.sheetTab),
+    profile: path.join(d.profiles, p.id + '.md'), jobs: L.jobDirs(p), // jobs = a list of folders
     skill: path.join(L.ROOT, '.claude', 'skills', 'mail-check'),
   };
 }
@@ -76,7 +76,8 @@ function ownMailFile(c, file) {
   return L.inside(f, c.mailDir) && !same(f, c.mailDir) && !PROTECTED.has(path.basename(f).toLowerCase());
 }
 
-const ownFolders = (c, f) => L.inside(f, c.mailDir) || L.inside(f, c.jobs) || L.inside(f, c.skill) || same(f, c.profile);
+const inJobs = (c, f) => c.jobs.some((dir) => L.inside(f, dir));
+const ownFolders = (c, f) => L.inside(f, c.mailDir) || inJobs(c, f) || L.inside(f, c.skill) || same(f, c.profile);
 
 function readable(c, file) {
   if (!file) return 'no path';
@@ -122,7 +123,7 @@ function shellAllowed(c, input) {
   if (!t || t.length < 2) return 'unbalanced quotes';
   if (t[0] !== 'node') return 'only "node scripts/mail/<helper>.js ..." and "node dashboard/cli.js mail-..." run in a mail run';
   const script = path.resolve(c.cwd, t[1]);
-  const me = [c.p.key, c.p.id];
+  const me = [c.p.key, ...c.p.ids];
   for (let i = 2; i < t.length; i++) { // every --file must be one of the run's own files
     const m = t[i].match(/^--file(?:=(.*))?$/);
     if (!m) continue;
@@ -180,7 +181,7 @@ function chromeAllowed(c, name, ti) {
     for (const f of files) {
       const full = path.resolve(c.cwd, String(f));
       if (!/\.pdf$/i.test(full)) return 'only PDF files are attached';
-      if (!(L.inside(full, c.jobs) || (outreach && same(full, outreach)))) return "attach only a PDF from the person's job folders or the profile's Outreach resume";
+      if (!(inJobs(c, full) || (outreach && same(full, outreach)))) return "attach only a PDF from the person's job folders or the profile's Outreach resume";
     }
   }
   return '';
