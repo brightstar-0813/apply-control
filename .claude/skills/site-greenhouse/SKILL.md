@@ -56,4 +56,5 @@ description: How to apply on Greenhouse (boards.greenhouse.io, job-boards.greenh
 - **Pronouns** box gets "Prefer not to say" → clear it (or use the profile value).
 - City text box can get the city **appended** to the state ("MichiganMuskegon") → Ctrl+A, retype.
 - Panel Autofill may attach a **stale cover letter** not from the row folder → replace with the row's own file.
-- Panel covers Submit at 1024px width → collapse it before Submit.
+- Panel covers Submit at 1024px width → collapse it before Submit. Bot ≥ 6b302bd (2026-12-01) folds it to the tab
+  2.5 s after each Autofill run; still check `elementFromPoint` on Submit if a click does nothing.

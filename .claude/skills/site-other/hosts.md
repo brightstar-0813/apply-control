@@ -195,6 +195,10 @@ finds nothing) — read/fill them from `take_snapshot` uids. `fill_form` works f
 LinkedIn; resume = `upload_file` on the second "Choose a file" button (the first is the autocomplete parser). DATASYS
 (2026-11-23, Avash #88): the upload triggered **DataDome** ("You have been blocked", `geo.captcha-delivery.com`) +
 "Cannot upload resume" → bot protection = human-only: alert (`Q<n>`), leave the tab, park the row.
+2026-12-01 (Avash #10): the bot leaves **Confirm email** and **LinkedIn** empty, may put the **previous row's company** into
+"Message to the Hiring Team" (clear or rewrite it for this job), and pushes the resume into the **profile-image** input
+("file format not supported") → upload to the resume "Choose a file" instead. **City** only takes a pick from its search
+suggestions (type, then click the suggestion).
 
 ## iCIMS (`careers-<tenant>.icims.com`)
 Job page `/jobs/<id>/<slug>/job`; the form lives in `iframe#icims_content_iframe` (same-origin: read it via
@@ -234,6 +238,11 @@ Returning candidate: "Use Profile from <date>" vs "Upload Resume" → upload the
 the old profile had "relative/friend employed here = Yes" pre-checked → "Not Applicable". Checkboxes ignore the click tool →
 click the label by script. Steps 1–4 aren't clickable (Back/Next). Cover letter: upload in section 1. Veteran: "Not a Protected
 Veteran". Done = my-profile "Thank you for your job application." + the job under My Applications with today's "Applied on".
+2026-12-01 (Alithya #49, Cherokee Federal #51): buttons are uppercase (NEXT / SUBMIT), matched fine. **Next ignored the click
+tool because the Brightstar panel covered it** (elementFromPoint = panel) → JS `.click()` on `button[aria-label=Next]`, or
+collapse the panel. Bot ≥ 6b302bd folds the panel to its tab after each run and keeps it folded after code verify.
+Leave **"Use SMS for communication"** unticked (a phone OTP can't be read). "You already applied for this job" after the
+OTP → Mark skipped (already applied).
 Gallagher (2026-11-29, #44, tenant `usjobs-ajg`): the jobs.ajg.com (Jibe) "Send message" stop is the **talent-community form,
 not an application** — never send it; the posting's Apply goes to `usjobs-ajg.icims.com/jobs/<id>/login`. "I accept"
 (`#accept_gdpr` in the content iframe) needs a DOM `.click()`. Invisible hCaptcha after Next (iframe hidden at top -9999,

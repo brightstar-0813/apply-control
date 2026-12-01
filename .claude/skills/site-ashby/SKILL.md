@@ -21,3 +21,5 @@ description: How to apply on Ashby (jobs.ashbyhq.com, *.ashbyhq.com) with Bright
 | Bot misses the success screen (Fundingo #131) | D | Done = "Your application was successfully submitted" in the tab → Mark applied | 2026-11-30 |
 | Autofill sets every Yes/No to **No** (Openly #145) | D | Check each Yes/No against the profile before Submit | 2026-11-30 |
 | Textarea `fill` not saved | D | Click it, Ctrl+A, `type_text` | 2026-11-30 |
+| Bot leaves "Have you previously worked for <company list>?" Yes/No and the EEO radio groups blank, then reports the validation error as "success screen not detected" (Delinea #62) | D (bot, open) | Answer No / the profile's EEO values by hand; read the red validation text before trusting the bot's status | 2026-12-01 |
+| Submit raises **reCAPTCHA Enterprise** challenge (Delinea #62) | H | CAPTCHA → `Q<n>`, leave the tab, park the row | 2026-12-01 |
