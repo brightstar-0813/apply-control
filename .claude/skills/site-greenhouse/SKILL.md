@@ -64,6 +64,14 @@ description: How to apply on Greenhouse (boards.greenhouse.io, job-boards.greenh
   can type the phone digits into the hidden intl-tel-input search box (`#iti-0__search-input`) → clear that box.
 - Gender / ethnicity are multi-selects that keep their menu open → Escape after each pick, then check the chips.
 - Ethnicity: follow the profile file's rule (self-describe + its text when the form offers that), not the nearest listed option.
+  "I prefer to self-describe" can open **no** text box (2026-12-02) → an option with the same meaning as the profile
+  value (e.g. "Mixed or multiple ethnic background" for Two or More Races), else the profile file's fallback, else `Q<n>`.
+- Time Zone select = fixed codes ("EST - US Eastern Standard Time", "AET - Australia Eastern Time"): match the exact
+  option text; a loose `US.*Eastern` pattern also hits "Australia Eastern".
+- A click on the next react-select right after a pick fails with "did not become interactive" →
+  `scrollIntoView({block:'center'})` on its input first.
+- A tab opened by hand (not from the row's Apply) shows the panel bound to the last job the bot worked; Autofill then
+  attaches that job's resume → remove it and upload the row's own `*_Resume.pdf` from its folder.
 - Required checkbox group **"How would you like to be contacted?"** (Email / Phone / Whatsapp): the panel says "Ready to
   fill · profile" but ticks nothing (bot backlog). Use the profile file's standing answer; none recorded → `question:`.
 - **"Would you like to opt out of AI-powered Talent Matching?"** → the profile file's standing answer; none → `question:`.

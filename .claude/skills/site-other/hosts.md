@@ -321,6 +321,16 @@ Mutual of Omaha emails a "Next Step: Online Questionnaire" later (two-day window
   (ids skip); Next = `div.appGo.center` (two in the DOM, `offsetParent` null until the question list is complete).
   Stay away from "Remove me from consideration". Questions seen: worked in Financial Services / FinTech, "terminated
   from employment or asked to resign" → profile file; not there → `Q<n>`, tab left open.
+- Redo after a lost tab (2026-12-02): after the passcode sign-in the tab lands on `myjobs.adp.com/<tenant>/cx` with no
+  Application Status badge → search the req, open the job, click the **Applied** button in the detail panel = the
+  `continue_application` URL at the saved step. "Applied" on MyJobs is **not** a confirmation (an unsubmitted draft
+  shows it too). Step-6 answers are saved only on Next: a closed tab or a timeout wipes them. All question rows are in
+  the DOM from the start (`div.questionRow#question_row_<id>`, hidden = `display:none`, required ones hold `.required`)
+  → read the whole list in one script **before** answering, so every unknown goes into one `Q<n>`. Radio ids change per
+  load → match by label text inside the row. An optional checkbox question still gates the next one (tick + untick
+  reveals it). Textareas `dijit_form_SimpleTextarea_<n>`: focus by script, `type_text` + Tab. Also asked there: a
+  conflict-of-interest block (outside employment or volunteering, personal relationships, financial interest, board
+  seats) and a final "I certify …" Yes → profile file, else `Q<n>`.
 - `scripts/cdp/adp-wfn-questions.js` is for workforcenow.adp.com only and **clicks** radios + Next: not a question
   lister, never run it on this wizard.
 
