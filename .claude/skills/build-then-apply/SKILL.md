@@ -41,13 +41,17 @@ Generate, then Generate + Apply. Allow auto submit still comes from `profiles/<i
 ## Phase 2 — auto-apply
 0. **Repeat sweep first** (Remove / Mark skipped are disabled while the batch runs, so do it here):
    read `job_queue` (read-only) for non-applied rows whose normalized company matches an applied
-   row (ignore the blank-employer placeholder "Company"); Avash: any title = repeat (user Q10,
-   2026-11-29), Lewis too (user 2026-11-29). Also several pending rows at
-   one company → keep the best-fit one. **Remove** pending repeats (row trash) or **Mark skipped**
-   built ones ("already applied <company>, other title"); wait 2–3 s for the re-render between
-   clicks, re-snapshot. Tell the user the list in the status line. Bot ≥ 018d1dc does this itself when
-   `#skipSameCompanyToggle` is on (Avash: on) — then only verify with `precheck_queue` dryRun
-   (`same_company_applied`) and handle what it misses (company spelled differently).
+   row (ignore the blank-employer placeholder "Company"); any title = repeat (user Q10,
+   2026-11-29, every enabled person). Also several pending rows at
+   one company → keep the best-fit one. **Mark skipped** the repeats ("already applied <company>,
+   other title"; pending and built rows both have the button, a Removed row comes back at the next
+   sheet load); wait ~6 s for the re-render between clicks, new snapshot per row. Tell the user the
+   list in the status line. Bot ≥ 018d1dc does this itself when `#skipSameCompanyToggle` is on
+   (profile file), bot ≥ 6180559 also against the applied-company history that survives a sheet
+   load — then only verify with `precheck_queue` dryRun (`same_company_applied`) plus
+   `node scripts/queue-review.mjs` (`apply-run` §2.5: `SAME-JOB` rows the pre-check does not flag,
+   companies spelled differently) and handle what they show. Do this at the queue review **before
+   the build** too, so no files are built for repeats (12-01: 46 of 106 pending rows went out there).
    Applications older than the run logs are invisible to this sweep (12-01: two built rows had been
    applied to months earlier; each cost a hand-off, and a self-submit row would have gone out twice) →
    for built rows whose company has no run-log line, search the person's Outlook ("Search in all

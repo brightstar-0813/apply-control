@@ -59,7 +59,10 @@ Two profiles at once (parallel mode, on hold) → `apply-run/parallel.md`.
 
 - Each profile runs its own extension instance; popup/content files load from disk, but the
   **service worker keeps the old `background.js` until reloaded**. `reload_extension` (bot id) —
-  verify per profile, never assume.
+  verify per profile, never assume: it reloads only the profile the CDP context is in (12-01: the
+  other profile's worker kept the old build) → build probe on every enabled profile's bot page, and
+  the `chrome.runtime.reload()` snippet below on the page that is still old. Each reloaded profile's
+  bot window and worker come back with new ids (`list_pages`, note them in the run log).
 - **Build probe** (bot page, no state change): new code answers
   `chrome.runtime.sendMessage({ type: "mark_queue_job_applied" })` with `{ ok:false, error:"Missing CSV row." }`;
   an old worker never answers (3 s timeout). Still old → reload again or ask the user to click Reload on `chrome://extensions`.

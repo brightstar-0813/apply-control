@@ -61,16 +61,31 @@ the profile can't answer, behaviour-changing bot code.
    Offer to remove them with the row trash before Start so no generation time is spent on them.
 4. **Pre-check dry run (bot 2026-11-22):** from the bot page (read-only, nothing changes):
    `() => chrome.runtime.sendMessage({ type: "precheck_queue", dryRun: true })` → rows the bot will
-   skip at Start (closed / non-US / state residency vs the person's state / required relocation),
+   skip at Start (closed / non-US incl. pay in another currency / state residency vs the person's
+   state / required relocation; hybrid / on-site when `#skipHybridOnsiteToggle` is on; a company
+   already applied to when `#skipSameCompanyToggle` is on — from the queue and from `applied_companies`,
+   the applied-company history that survives a sheet load, bot ≥ 6180559),
    plus `groups` (self-submit vs hand-off counts). Include it in the queue review. At **Start** the
    bot marks those rows skipped (reason in the row, `precheck_log` in storage; nothing deleted) and
    also skips, row by row, same-requisition / same-employer-and-title reposts of applied or built rows.
    A wrong skip → `precheck_restore` with `csvRow` is a state change: only on the user's say-so.
 5. Show the user; flag obvious misfits (wrong track, non-US, duplicates) and offer to remove them.
-   Pre-approved queue: **Remove** (row trash, `bot-operate` Queue list) before Start what the dry run does
-   not list but the profile file rules out or a run log shows as applied — hybrid / on-site for a
-   remote-only person, a non-US posting it missed (other currency, "Pan India"), a company applied to
-   in an earlier run, a posting that is not a job. One run-log line with each row and its reason.
+   **Review in one pass (12-01):** save the dry run (`filePath`) and `bot-operate` script E
+   (`scripts/cdp/queue-dump.js`, `sourcePath` + `filePath`) to the scratchpad, then
+   `node scripts/queue-review.mjs <dump> <dry run>` → one line per pending row tagged `P=` (the
+   pre-check takes it), `SAME-JOB` (its link is in the applied history), `CO-APPLIED`, `DUP[rows]`,
+   `L=` (run-log hit), and a summary of what the pre-check does not cover.
+   Pre-approved queue: **Mark skipped** before Start (row button, `bot-operate` Queue controls; it
+   stays on the sheet, a Removed row comes back at the next load) what the dry run does not list but
+   the profile file rules out or the history / a run log shows as applied — a `SAME-JOB` row (12-01:
+   27 of 106 pending rows were jobs applied in earlier runs; bot 6180559's pre-check does not flag a
+   row against the history entry that carries its own link, so they would be built and applied
+   twice), hybrid / on-site for a remote-only person, a non-US posting it missed ("Pan India"), a
+   company applied to in an earlier run or under another spelling, all but the best-fit row of a
+   `DUP` group, a posting that is not a job, a requirement the profile does not have (a required
+   language → skip "needs review" and tell the user). More than ~5 rows → ONE queue-wide subagent
+   does the clicks (row-less status first); verify its list in storage (`skippedByHand`) before
+   Start. One run-log line with each row and its reason.
 6. **New CSV / sheet load:** check pending rows have no `jobDir` from an older CSV (row numbers
    get reused; fixed in the bot 2026-11-15, still verify) and that Autofill is still on.
    (Hydration still points reposts at another row's folder by company + title — e.g. 11-22 rows
