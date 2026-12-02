@@ -120,7 +120,10 @@ turn and wait in the **foreground**:
   `node dashboard/cli.js status "<Person> · #<row> <company> (<site>) with subagent · <n> applied"`
   + Agent `subagent_type: "handoff"` (prompt: person + `profiles/<id>.md`, row, company, title, apply
   tab pageId, bot window pageId, Outlook pageId, site skill name, the blocker text, scratchpad dir —
-  nothing else; the standing brief is that agent's system prompt, `.claude/agents/handoff.md`)
+  nothing else; the standing brief is that agent's system prompt, `.claude/agents/handoff.md`).
+  Page ids change when the MCP re-attaches (RDP ↔ console switch, MCP restart): `list_pages` before the
+  brief unless the ids were listed since the last pause, give each tab's URL host next to its id, and
+  name the never-touch tabs by their current ids (stale ids got a subagent's calls denied, 2026-12-02)
   + `node scripts/wait-bot.js <person> 9 --subagent` (foreground; returns the moment the subagent
   stops, and its hand-back arrives with that result). `"subagent still working"`, or "finished" but no
   hand-back there (another session's subagent ended) → run the same wait again.

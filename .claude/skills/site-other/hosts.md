@@ -220,7 +220,9 @@ Job page link **"Submit a Referral"** is not the application (bot paused "Reache
 2026-12-01 (#4): the bot panel overlaps the "Apply for this job online" link → the click can open the bot's
 `profile-editor.html` instead (close it unchanged) → go straight to `/jobs/<id>/<slug>/login`. Tenant job search:
 `/jobs/search?ss=1&searchKeyword=<word>`. An expired hCaptcha hides again (page back to "Next"; `form-summary.js` →
-`captcha: false, captchaIdle: "hcaptcha"`) and fires again on Next.
+`captcha: false, captchaIdle: "hcaptcha"`) and fires again on Next. The short path `/jobs/<id>/job?in_iframe=1` fails on
+`careers-itcfederal` (use the full slug path). A passed hCaptcha is lost when its tab is closed (2026-12-02, #4): reopen
+the login step, enter the email, leave **Next** to the user.
 
 ## JazzHR on a custom domain (2026-11-29, Productiv #11: jobs.productiv.team)
 Recognise by `resumator-*` ids (no applytojob.com host). Resume upload: the "Attach resume" link opens no chooser →
@@ -289,6 +291,11 @@ Mutual of Omaha emails a "Next Step: Online Questionnaire" later (two-day window
 - 2026-12-01 (#10): the privacy step's Agree (`#confirmPrivacyPolicy`) stays disabled until the policy text is scrolled
   to the bottom. The **Sign In** modal carries hCaptcha too. No Autofill panel on `/v4/ats/web.php/portal/…` → fill by
   hand from the profile. A posted salary range → answer its lowest value (standard answers).
+- 2026-12-02 (#10): the privacy checkbox is `#CheckboxOuterID-confirmPrivacyPolicy` (role=checkbox); a click opens a
+  "Privacy Policy" dialog → set its scroll container's `scrollTop = scrollHeight` (+ a `scroll` event), snapshot, click
+  **Agree** with the click tool → `aria-checked="true"`. SMS radios take a script click. A passed hCaptcha is lost when
+  its tab is closed: reopen the posting in the person's profile, Apply, refill the modal, stop before "Continue To
+  Application" and hand the CAPTCHA back to the user.
 
 ## Symfa (symfa.com/jobs/*) — 2026-11-29, #132 via SimplyHired
 - Angular form, inputs have placeholders but no labels → bot fills only email + resume; First/Last name, Country,
