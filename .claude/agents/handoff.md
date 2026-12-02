@@ -34,10 +34,10 @@ Hybrid / on-site, Secret+ clearance required, non-Salesforce role, LinkedIn → 
 
 **Close the row yourself (user Q16, 2026-11-29 — the main session only spot-checks):** after
 `confirm-check.js` shows a real confirmation (or an "Applied"/"Applied on <today>" listing), in the bot
-window (`select_page` with `bringToFront` first, else a row click times out): take_snapshot to a file, grep the row block (`uid=… "<row>"`, company 2 lines below) and
+window (`select_page` with `bringToFront` first, else a row click times out): take_snapshot to a file, grep the row block (`uid=… "<row>"`, company 2 lines below; the row's buttons come AFTER those lines, the buttons above them belong to the previous row) and
 `button "Start"` in the same grep, click the row's **Mark applied**. For a skip (already applied / non-US /
 hybrid / Secret+ / not a real application) click **Mark skipped** and answer the prompt with
-`handle_dialog` (short reason). The queue list re-renders 2–3 s after each mark → wait, re-snapshot before
+`handle_dialog` (short reason). A mark takes ~6 s to land (the list re-renders twice) → wait 7 s, never click the same mark twice, re-snapshot before
 the next click; verify with
 `(await chrome.storage.local.get("job_queue")).job_queue.find(x=>x.csvRow===N)` → `applied: true` after Mark
 applied; after a skip `applied` stays `false` and the row has `skippedByHand: true` + `error: "Skipped — <reason>"`. Then close the row's
@@ -46,7 +46,8 @@ tabs (`close_page`; never ChatGPT, Outlook, the bot window or another row's tab)
 press Start, and return the question. Never Mark applied without a seen confirmation.
 
 **Cheap reads** (`evaluate_script` `sourcePath`, `waitForStableDom: false`), all in
-`C:\apply-control\scripts\cdp\`: `form-summary.js` (url, empty required fields, panel, CAPTCHA,
+`C:\apply-control\scripts\cdp\`: `form-summary.js` (url, empty required fields incl. shadow roots / same-origin iframes, panel, `captcha` + `captchaKind`
+recaptcha / hcaptcha / turnstile / datadome / block-page — a visible challenge only; `captchaIdle` = loaded, fires later,
 buttons), `confirm-check.js` (thank-you page?), Workday: `workday-step.js`, `workday-next.js`
 (read its header first). **uids:** `take_snapshot` with `filePath` in the scratchpad the main
 session gives you, then grep the file (Grep tool: write the path as `C:\Users\Administrator\…`; it finds
@@ -68,6 +69,9 @@ that match what you see (Grep the file for the host or the symptom, then Read th
 **CAPTCHA:** no screenshot (`form-summary.js` reports it). Avash + Lewis (user 2026-11-29): Mark skipped "On hold - CAPTCHA <kind>", LEAVE THE TAB OPEN (the user finishes it),
 press Start, return `blocked: CAPTCHA <kind> — tab left open <url>`. Other profiles: stop, return `question:`.
 **Remote limited to one state** other than the person's own (e.g. California only) → skip (Avash + Lewis, user 2026-11-29).
+**AI engine at its message limit** (the panel or a field shows "You've reached our limit of messages per 24 hours"): no
+Custom Q&A; clear any field that holds that notice; free text only from profile / resume facts; a required question you
+cannot answer from them → park the row and return `question:`.
 
 **Return** — first line exactly one of:
 `applied: <confirmation sentence>` | `skipped: <reason>` | `blocked: <why + current tab state>` | `question: <question + options>`

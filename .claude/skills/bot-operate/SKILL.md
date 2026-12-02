@@ -44,7 +44,7 @@ auto-compaction at 150k (`.claude/settings.json`), hand-off rows in the `handoff
 (`blocker-fix` §3.5). Per-apply numbers: dashboard
 Live tab → *Tokens per apply* (`node dashboard/cli.js tokens`), booked by the `#<row>` in your
 `cli.js status` line — **post a status with `#<row>` before working a row**, and one without a row
-("… · polling") after it, or the calls land on the wrong row. Queue-wide subagents (Outlook pre-check, row removals) → post a row-less status first (11-29: they were booked to #46).
+("… · polling") after it, or the calls land on the wrong row. Queue-wide subagents (Outlook pre-check, row removals) → post a row-less status first (11-29: they were booked to #46). A row-less status carries **no `#<n>` token at all** (write "row 4 (Q46)", not "#4 (Q46)"): the first `#<n>` in the line books the calls to that row.
 
 Scripts live in `C:\apply-control\scripts\cdp\` — call them with `evaluate_script`
 `sourcePath` (no code in the call) and `waitForStableDom: false`. A–D are read-only. Not every other
@@ -56,9 +56,14 @@ before running it or naming it in a subagent brief.
 |---|------|--------|---------|
 | **A** | `bot-state.js` | bot page | `#status`, now-working, batch state, mode, submit, filter, counts by status, applied, rows needing attention (~400 tokens). Also works on the SW (`serviceWorkerId`; DOM fields come back empty) |
 | **B** | `queue-pending.js` | bot page | next 15 pending rows: `row \| company \| title \| host` (queue review) |
-| **C** | `form-summary.js` | apply tab | url, title, empty required fields, panel text, CAPTCHA present?, visible buttons |
+| **C** | `form-summary.js` | apply tab | url, title, empty required fields (a picked react-select counts as filled), panel text, visible buttons, `captcha` + `captchaKind` (recaptcha / hcaptcha / turnstile / datadome / block-page = Cloudflare or DataDome block page) for a challenge that is **on screen**; `captchaIdle` = widget loaded but hidden (invisible hCaptcha fires on Next; an expired challenge hides again). Walks open shadow roots (SmartRecruiters oneclick) and same-origin iframes (iCIMS); cross-origin frames (embedded Greenhouse) stay invisible → snapshot to a file + grep |
 | **D** | `confirm-check.js` | apply tab | `confirmed` + the matched thank-you / received sentence |
-| **E** | `queue-dump.js` | bot page, with `filePath` (scratchpad) | whole queue + the person's applied-company history into a file, nothing inline. Then `node scripts/queue-review.mjs <dump> [dry-run file]` → one line per pending row tagged `P=` (pre-check skips it), `SAME-JOB` (link already applied), `CO-APPLIED`, `DUP[rows]`, `L=` (run-log hit) + the rows the pre-check does not cover (queue review, `apply-run` §2.5) |
+| **E** | `queue-dump.js` | bot page, with `filePath` (scratchpad) | whole queue + the person's applied-company history into a file, nothing inline. Then `node scripts/queue-review.mjs <dump> [dry-run file]` → one line per open row (pending, or built and not applied yet = `BUILT`; the dry run itself reads pending rows only) tagged `P=` (pre-check skips it), `SAME-JOB` (link already applied), `CO-APPLIED`, `DUP[rows]`, `L=` (run-log hit) + the rows the pre-check does not cover (queue review, `apply-run` §2.5) |
+| — | `scripts/snap-row.mjs` (node, not CDP) | a bot-window snapshot file | `node scripts/snap-row.mjs <snapshot-file> <row>… [--btn="Mark skipped"]` → one line per row: row, title, company, status, button uid (pipe-separated; the status can be the cosmetic NOW badge). A row's buttons come AFTER its number / title / company lines → check the uid block with `grep -n -B16 -A3 'uid=<uid> '` before the click |
+
+Marks (Mark applied / Mark skipped) take ~6 s to land: wait 7 s, read `job_queue`, never click the same mark twice.
+Scratch files (snapshots, dumps) go to `runs/.tmp/` (git-ignored).
+A script on the ChatGPT tab never returns `document.title`: it holds the whole prompt (huge output) — find the tab by its URL.
 
 Need something else? Write a small read-only script returning just those fields; save it there
 if it'll be reused.

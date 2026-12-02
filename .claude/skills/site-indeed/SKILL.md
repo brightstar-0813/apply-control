@@ -75,3 +75,8 @@ description: How to apply on Indeed (indeed.com, smartapply.indeed.com) with Bri
   next job find you" (confirm-check false) → confirm on `myjobs.indeed.com/applied` ("Applied today") before Mark applied.
 - Cloudflare **recurs** on the next Indeed row (#37, after releasing 11 held rows) → hold every remaining Indeed row again,
   leave the tab for the user; no Start on Indeed-only queues until it is passed.
+- 2026-12-01: the block page showed on the **first** Indeed row of a session (#54) → every Indeed row held at once
+  (#54–#57, #150). `form-summary.js` reports it as `captcha: true, captchaKind: "block-page"`.
+- Row link `indeed.com/job/<slug>` with an "Apply with Indeed" anchor
+  (`a[href*="smartapply.indeed.com/beta/indeedapply/applybyapplyablejobid"]`): the bot pauses "not Indeed Apply" /
+  "No Next/Submit button detected" (#150, bot backlog). It is hosted Indeed Apply → open that href (2026-11-29 section).

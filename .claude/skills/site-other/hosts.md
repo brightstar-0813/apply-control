@@ -199,6 +199,11 @@ LinkedIn; resume = `upload_file` on the second "Choose a file" button (the first
 "Message to the Hiring Team" (clear or rewrite it for this job), and pushes the resume into the **profile-image** input
 ("file format not supported") → upload to the resume "Choose a file" instead. **City** only takes a pick from its search
 suggestions (type, then click the suggestion).
+2026-12-01 (#34): `upload_file` of the resume raised the **DataDome slider** again (`form-summary.js` → `captchaKind:
+"datadome"`). The text fields took `fill_form` fine before it; the City combobox times out under the DataDome modal → fill
+City before the upload. After the user passes it: close "Cannot upload resume", upload again, tick the consent box
+(`noPolicy` in `emptyRequired`), Submit. Company id = `dcr_ci` in the oneclick URL. `form-summary.js` walks the shadow
+roots since 2026-12-01 (~1800 on this page), so its `emptyRequired` / `buttons` are usable here.
 
 ## iCIMS (`careers-<tenant>.icims.com`)
 Job page `/jobs/<id>/<slug>/job`; the form lives in `iframe#icims_content_iframe` (same-origin: read it via
@@ -212,6 +217,10 @@ form found"). Location without leaving the tab: `fetch('/jobs/<id>/job?in_iframe
 (textbox "Email" in the content iframe).
 Job page link **"Submit a Referral"** is not the application (bot paused "Reached Submit (Submit a Referral)", ITC Federal #124,
 2026-12-01; fixed in bot 3a1eeb8) → use "Apply for this job online". ITC Federal (`careers-itcfederal`): hCaptcha after email + Next too.
+2026-12-01 (#4): the bot panel overlaps the "Apply for this job online" link → the click can open the bot's
+`profile-editor.html` instead (close it unchanged) → go straight to `/jobs/<id>/<slug>/login`. Tenant job search:
+`/jobs/search?ss=1&searchKeyword=<word>`. An expired hCaptcha hides again (page back to "Next"; `form-summary.js` →
+`captcha: false, captchaIdle: "hcaptcha"`) and fires again on Next.
 
 ## JazzHR on a custom domain (2026-11-29, Productiv #11: jobs.productiv.team)
 Recognise by `resumator-*` ids (no applytojob.com host). Resume upload: the "Attach resume" link opens no chooser →
@@ -277,6 +286,9 @@ Mutual of Omaha emails a "Next Step: Online Questionnaire" later (two-day window
   sees the SMS radios. Ids: `#firstName`, `#lastName`, `#email`, `#confirmEmail`, `#candidate-primary-phone-field`;
   SMS radios `name="candidate-primary-phone-message-opt-in-field"`. Workaround: focus via JS, then type_text.
 - Lewis #91 (2026-11-30): same guest pop-up (SMS → "N" unless the profile says Yes) → hCaptcha again → hold at once.
+- 2026-12-01 (#10): the privacy step's Agree (`#confirmPrivacyPolicy`) stays disabled until the policy text is scrolled
+  to the bottom. The **Sign In** modal carries hCaptcha too. No Autofill panel on `/v4/ats/web.php/portal/…` → fill by
+  hand from the profile. A posted salary range → answer its lowest value (standard answers).
 
 ## Symfa (symfa.com/jobs/*) — 2026-11-29, #132 via SimplyHired
 - Angular form, inputs have placeholders but no labels → bot fills only email + resume; First/Last name, Country,

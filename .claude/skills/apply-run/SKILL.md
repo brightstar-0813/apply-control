@@ -28,6 +28,8 @@ first; ask only what neither answers.
 |-----------|-------------------|
 | Queue review after Load from sheet (Avash, Lewis) | Filter All, delete LinkedIn rows, Start (no "go" needed) |
 | Cap | No cap — run until the queue is empty (stop only on rate limits, CAPTCHA storms, same failure 3×) |
+| AI engine at its message limit ("You've reached our limit of messages per 24 hours"; Codex and the ChatGPT tab share it) | AI screening answers and new builds are down until it resets. Built rows still get applied: hand-offs without Custom Q&A, free text from profile / resume facts only, clear any field that holds the notice. Bot ≥ 520713e never types or saves the notice and holds the limited engine 15 min. Tell the user once, at the stop |
+| Extension reloaded while the batch was paused | The batch comes back idle → press Start again (built rows apply from their folders) |
 | One person's queue empty, another person queued next | Go straight to the next person; dashboard status only, no summary stop |
 | Row already applied (run logs / Outlook / ATS "already applied" / 409 duplicate) | Mark skipped "already applied …", close its tabs |
 | Job closed, non-US / country-only, wrong job behind the link | Mark skipped with the reason, close its tabs |
@@ -62,28 +64,37 @@ the profile can't answer, behaviour-changing bot code.
 4. **Pre-check dry run (bot 2026-11-22):** from the bot page (read-only, nothing changes):
    `() => chrome.runtime.sendMessage({ type: "precheck_queue", dryRun: true })` → rows the bot will
    skip at Start (closed / non-US incl. pay in another currency / state residency vs the person's
-   state / required relocation; hybrid / on-site when `#skipHybridOnsiteToggle` is on; a company
+   state / required relocation; hybrid / on-site when `#skipHybridOnsiteToggle` is on, also titles
+   with an office rhythm like "Onsite 4x week"; the same job already applied, always on
+   (`same_job_applied`: the row's link is in the applied history, bot ≥ c6e7af0); a company
    already applied to when `#skipSameCompanyToggle` is on — from the queue and from `applied_companies`,
-   the applied-company history that survives a sheet load, bot ≥ 6180559),
-   plus `groups` (self-submit vs hand-off counts). Include it in the queue review. At **Start** the
+   the applied-company history that survives a sheet load, bot ≥ 6180559; company names are compared
+   without spaces and without a trailing .com / .net / .io / .org),
+   plus `groups` (self-submit vs hand-off counts). It reads **pending rows only** (after a build it
+   answers "0 open rows"; `queue-review.mjs` below also lists built rows). Include it in the queue review. At **Start** the
    bot marks those rows skipped (reason in the row, `precheck_log` in storage; nothing deleted) and
    also skips, row by row, same-requisition / same-employer-and-title reposts of applied or built rows.
    A wrong skip → `precheck_restore` with `csvRow` is a state change: only on the user's say-so.
 5. Show the user; flag obvious misfits (wrong track, non-US, duplicates) and offer to remove them.
    **Review in one pass (12-01):** save the dry run (`filePath`) and `bot-operate` script E
    (`scripts/cdp/queue-dump.js`, `sourcePath` + `filePath`) to the scratchpad, then
-   `node scripts/queue-review.mjs <dump> <dry run>` → one line per pending row tagged `P=` (the
+   `node scripts/queue-review.mjs <dump> [dry run]` → one line per open row (pending, or built and
+   not applied yet = `BUILT`) tagged `P=` (the
    pre-check takes it), `SAME-JOB` (its link is in the applied history), `CO-APPLIED`, `DUP[rows]`,
    `L=` (run-log hit), and a summary of what the pre-check does not cover.
    Pre-approved queue: **Mark skipped** before Start (row button, `bot-operate` Queue controls; it
    stays on the sheet, a Removed row comes back at the next load) what the dry run does not list but
    the profile file rules out or the history / a run log shows as applied — a `SAME-JOB` row (12-01:
-   27 of 106 pending rows were jobs applied in earlier runs; bot 6180559's pre-check does not flag a
-   row against the history entry that carries its own link, so they would be built and applied
-   twice), hybrid / on-site for a remote-only person, a non-US posting it missed ("Pan India"), a
+   27 of 106 pending rows were jobs applied in earlier runs; bot ≥ c6e7af0 skips these itself as
+   `same_job_applied`, so a `SAME-JOB` row without `P=` is a link the bot reads differently → skip
+   it by hand + Fix backlog), hybrid / on-site for a remote-only person, a non-US posting it missed
+   ("Pan India", a posting written in another language with residence there required), a
    company applied to in an earlier run or under another spelling, all but the best-fit row of a
    `DUP` group, a posting that is not a job, a requirement the profile does not have (a required
-   language → skip "needs review" and tell the user). More than ~5 rows → ONE queue-wide subagent
+   language → skip "needs review" and tell the user), a title off the person's track that the misfit
+   filter passes (marketing strategy: CRM Strategist, Lifecycle, Growth Marketing → skip "needs
+   review" and tell the user). When the kept row of a `DUP` group drops out later (hybrid, closed) →
+   Undo skip on the next-best row of the group and check that one. More than ~5 rows → ONE queue-wide subagent
    does the clicks (row-less status first); verify its list in storage (`skippedByHand`) before
    Start. One run-log line with each row and its reason.
 6. **New CSV / sheet load:** check pending rows have no `jobDir` from an older CSV (row numbers

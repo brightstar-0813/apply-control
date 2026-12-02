@@ -50,6 +50,7 @@ rows 92/95/96/97 (Cencora, Veradigm Workday) paused "No application form found o
 | "Create your Jobgether account" modal filled with name/email/**password** | D (bot bug) | Clicking APPLY while signed out opens a sign-up wall. Fixed: bot no longer clicks APPLY, it opens the href. If seen: Stop, clear the password field (it is inside an `auth.jobgether.com` iframe — use `fill`), close without Sign up | 2026-11-15 |
 | Employer form answers invented (e.g. "$40/hour" rate) or cover-letter field contains `<WritingBlock …>` markup | B | Don't submit; fix answers from profile/Q&A or ask; clear junk text | 2026-11-15 |
 | Audio/video intro required (Vocaroo etc.) | H | User only — skip or ask | 2026-11-15 |
+| KEY FACTS says Remote, the employer posting says "starts remote, hybrid in <city> later" (IEM #30) | N | Read the employer description to the end before filling; remote-only person → Mark skipped "hybrid" | 2026-12-01 |
 
 ## Pre-check "Remote from" before generation (2026-11-18)
 Each offer page lists **KEY FACTS → "Remote from: <regions>"**. Many rows are LATAM / Europe / Asia / UAE only

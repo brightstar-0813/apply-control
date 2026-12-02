@@ -1,12 +1,14 @@
 // Queue review from a scripts/cdp/queue-dump.js file (read-only):
 //   node scripts/queue-review.mjs <dump-file> [precheck-file]
 // <precheck-file> = the `precheck_queue` dry-run answer saved with evaluate_script filePath.
-// One line per pending row (row|company|title|host|location|mode) with tags:
+// One line per open row = pending, or built and not applied yet (row|company|title|host|location|mode) with tags:
 //   P=<code>      the bot's pre-check will skip it at Start
 //   SAME-JOB(..)  its link is in the applied-company history: the job itself was applied before
 //   CO-APPLIED(..) the company is in the history under another link
 //   DUP[rows]     several pending rows at one company
-//   L=<date>:..   a run-log line of this person names the company (applied / skipped / on hold ...)
+//   L=<date>:..   a run-log line of this person names the company (applied / skipped / on hold ...);
+//                 "(+<dates>)" = older logs that name it too
+//   BUILT         files are built, not applied yet (build-then-apply: the dry run only covers pending rows)
 // then the rows the pre-check does not cover. Company keys and link normalization come from the bot repo.
 import fs from 'fs';
 import path from 'path';
@@ -32,8 +34,11 @@ const day = at => { const t = new Date(at); return at && !isNaN(t) ? t.toISOStri
 const d = load(dumpFile);
 const pc = precheckFile ? load(precheckFile) : null;
 const flagged = new Map(((pc && pc.skipped) || []).map(s => [Number(s.csvRow), s.code || '?']));
-const pend = d.rows.filter(r => r.status === 'pending');
-const byKey = new Map(d.history.map(e => [e.k, e]));
+const built = r => r.status === 'done' && !r.applied && !r.hand;
+const pend = d.rows.filter(r => r.status === 'pending' || built(r));
+// history keys three ways: as stored (older bots keep spaces), without spaces, and re-keyed from the name
+// with the loaded bot's companyHistoryKey — so a lookup works whichever bot build wrote the history
+const byKey = new Map(d.history.flatMap(e => [[e.k, e], [String(e.k || '').replace(/ /g, ''), e], [companyKey(e.name), e]]).filter(([k]) => k));
 const byLink = new Map(d.history.filter(e => e.link).map(e => [normLink(e.link), e]));
 const dup = {};
 for (const r of pend) { const k = words(r.company) && (companyKey(r.company) || words(r.company)); if (k) (dup[k] = dup[k] || []).push(r.row); }
@@ -45,14 +50,17 @@ const logs = !d.person || !fs.existsSync(runs) ? [] : fs.readdirSync(runs).filte
 const logHit = company => {
   const w = words(company);
   if (w.length < 4) return '';
-  for (const l of logs) { const o = l.lines.find(o => o.w.includes(` ${w} `)); if (o) return ` L=${l.f.slice(5, 10)}:${o.x.trim().slice(0, 100)}`; }
-  return '';
+  const hits = logs.map(l => ({ l, o: l.lines.find(o => o.w.includes(` ${w} `)) })).filter(h => h.o);
+  if (!hits.length) return '';
+  // newest log first; the current session's own log can be that one, so name the older logs too
+  const [h, ...older] = hits;
+  return ` L=${h.l.f.slice(5, 10)}:${h.o.x.trim().slice(0, 100)}` + (older.length ? ` (+${older.map(m => m.l.f.slice(5, 10)).join(',')})` : '');
 };
 
 console.log(`person ${d.person} · queue ${d.rows.length} · ${fmt(count(d.rows, r => r.status + (r.applied ? '+applied' : '') + (r.hand ? '+hand' : '')))} · history ${d.history.length} companies · logs ${logs.length}`);
-console.log(`pending ${pend.length} by host: ${fmt(count(pend, r => host(r.link)))}`);
+console.log(`open ${pend.length} (pending ${pend.filter(r => !built(r)).length} + built ${pend.filter(built).length}) by host: ${fmt(count(pend, r => host(r.link)))}`);
 if (pc) console.log(`pre-check will skip ${flagged.size}: ${fmt(count([...flagged.values()], c => c))}`);
-console.log('--- pending rows');
+console.log('--- open rows');
 const same = [], other = [];
 for (const r of pend) {
   const p = flagged.get(Number(r.row)) || '';
@@ -66,11 +74,11 @@ for (const r of pend) {
     + (eLink ? ` SAME-JOB(${eLink.name.slice(0, 30)}, ${eLink.src} ${day(eLink.at)})` : '')
     + (eCo ? ` CO-APPLIED(${eCo.name.slice(0, 30)} ${day(eCo.at)})` : '')
     + (g.length > 1 ? ` DUP[${g.join(',')}]` : '')
-    + (r.jobDir ? ' DIR' : '')
+    + (built(r) ? ' BUILT' : r.jobDir ? ' DIR' : '')
     + (p || eLink || eCo ? '' : logHit(r.company)));
 }
 const rows = a => a.map(x => '#' + x.r.row).join(' ') || 'none';
 console.log('--- summary');
 console.log(`same job applied before (link in history): ${same.length} · NOT flagged by the pre-check → Mark skipped: ${rows(same.filter(x => !x.p))}`);
 console.log(`company in history, other link: ${other.length} · NOT flagged: ${rows(other.filter(x => !x.p))}`);
-console.log(`same-company pending groups: ${Object.values(dup).filter(v => v.length > 1).map(v => '[' + v.join(',') + ']').join(' ') || 'none'}`);
+console.log(`same-company open groups: ${Object.values(dup).filter(v => v.length > 1).map(v => '[' + v.join(',') + ']').join(' ') || 'none'}`);

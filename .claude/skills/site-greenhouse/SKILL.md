@@ -38,7 +38,7 @@ description: How to apply on Greenhouse (boards.greenhouse.io, job-boards.greenh
 
 ## 2026-11-29 (Cycle #206)
 - **EU board ≠ EU job:** job-boards.eu.greenhouse.io can host US-remote roles — read the description's "Location:" line.
-- `form-summary.js` reports react-select fields (Country, City, Degree, Discipline, Yes/No) as empty even when set — check the snapshot before refilling.
+- `form-summary.js` counts a react-select with a picked value as filled since 2026-12-01 (before, it listed Country, City, Degree, Discipline, Yes/No as empty even when set).
 - Phone **Country** react-select is still left empty by the bot → set "United States +1" (the number reformats after).
 - Location (City) autocomplete lists "West Falls Church" first — pick the exact "Falls Church, Virginia, United States" option.
 - Confirmation = `/confirmation` "Thanks for applying to <Company>!" (confirm-check.js matches it since 11-29).
@@ -58,3 +58,15 @@ description: How to apply on Greenhouse (boards.greenhouse.io, job-boards.greenh
 - Panel Autofill may attach a **stale cover letter** not from the row folder → replace with the row's own file.
 - Panel covers Submit at 1024px width → collapse it before Submit. Bot ≥ 6b302bd (2026-12-01) folds it to the tab
   2.5 s after each Autofill run; still check `elementFromPoint` on Submit if a click does nothing.
+
+## 2026-12-01 (Nozomi Networks #84, IEM #30)
+- Autofill leaves phone Country, Location (City), Time Zone, gender, ethnicity, disability and the consent box empty, and
+  can type the phone digits into the hidden intl-tel-input search box (`#iti-0__search-input`) → clear that box.
+- Gender / ethnicity are multi-selects that keep their menu open → Escape after each pick, then check the chips.
+- Ethnicity: follow the profile file's rule (self-describe + its text when the form offers that), not the nearest listed option.
+- Required checkbox group **"How would you like to be contacted?"** (Email / Phone / Whatsapp): the panel says "Ready to
+  fill · profile" but ticks nothing (bot backlog). Use the profile file's standing answer; none recorded → `question:`.
+- **"Would you like to opt out of AI-powered Talent Matching?"** → the profile file's standing answer; none → `question:`.
+- A security-code mail can follow Submit → the person's Outlook tab, read-only.
+- A hybrid clause can sit deep in the description ("starts remote, hybrid in <city> later"; the pre-check missed it) →
+  read the whole description before filling for a remote-only person.

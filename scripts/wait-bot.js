@@ -47,7 +47,10 @@ async function tick() {
   last = st; counters = b.counters;
   const cooling = /Cooling down/i.test(st); // its text contains "rate-limit protection"
   if (/Batch paused|Batch complete/i.test(st)) return st;
-  if (!cooling && /rate.?limit|too many requests/i.test(st)) return st;
+  // "Apply Q&A: Codex failed (… 429: rate limit …). Retrying Codex / Falling back to AI tab…" is the bot's
+  // own fallback for one screening question: the batch keeps running (12-01), so it is not a stop
+  const qaFallback = /^Apply Q&A: Codex failed/i.test(st) && /Retrying Codex|Falling back/i.test(st);
+  if (!cooling && !qaFallback && /rate.?limit|too many requests/i.test(st)) return st;
   if (bt.paused) return 'batch paused: ' + st;
   // running=false flickers between steps (11-29: 'Apply: apply.workable.com …') → need 2 ticks in a row
   notRunning = bt.running === false && !cooling ? notRunning + 1 : 0;
