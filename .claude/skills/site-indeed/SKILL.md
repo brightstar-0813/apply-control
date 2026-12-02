@@ -26,6 +26,8 @@ description: How to apply on Indeed (indeed.com, smartapply.indeed.com) with Bri
 | External link | P/N | Bot never submits; Claude finishes on employer ATS if allowed | 2026-11-14 |
 | SmartApply opens straight at **Review** with the resume Indeed stored from an earlier application; "Edit resume" / "Add supporting documents" in the review preview frame don't respond and `/form/resume-selection-module/...` redirects back to review | P | The stored file is still the person's real resume → submit with it (log it). Confirmation = "has been submitted!" on `/form/post-apply` (C.A.S.E. #149, Avash) | 2026-11-23 |
 | SmartApply employer questions: `fill_form` text doesn't persist (React) | P | Set textareas / text inputs with the native value setter + `InputEvent('input')` + change + blur; some "describe…" questions are `<input>` not `<textarea>`. Custom selects (Ethnic Background) = click → clear the search box → click the option. Review page can carry a **visible reCAPTCHA** that keeps Submit disabled → human (`Q<n>`), park the row (Fathom #203) | 2026-11-23 |
+| Indeed pre-fills its auto-generated **"Are you located in Remote?"** with No | answer | Set it to **Yes** for remote-only profiles (user Q56, 2026-12-02; i3Tech #40 went out with No) | 2026-12-02 |
+| SmartApply questions/1 asks contact data (Phone, State) as screener questions; the bot leaves them empty | B (open) | Fill from the bot profile (Pennant #43, Avash). Review page: Submit can sit in the main DOM (not an iframe); "Preparing review" shows ~5 s first | 2026-12-02 |
 
 ## Notes
 - Keep Indeed volume low and slow — rapid activity triggers anti-automation.
