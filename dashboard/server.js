@@ -82,7 +82,7 @@ const bots = createBots({ onEvent: (e) => addEvent(e), store: db });
 let botsPushTimer = null;
 function throttledBotsPush() {
   if (botsPushTimer) return;
-  botsPushTimer = setTimeout(() => { botsPushTimer = null; broadcast('bots', { bots: bots.list() }); }, 1000);
+  botsPushTimer = setTimeout(() => { botsPushTimer = null; broadcast('bots', { bots: bots.list(), today: bots.today() }); }, 1000);
 }
 
 // ---------- runner (phase 4) ----------
@@ -435,9 +435,13 @@ async function route(req, res) {
     if (p === '/cli/tokens' && m === 'GET') return send(res, 200, { jobs: tokenBook.list(Number(url.searchParams.get('limit') || 40)) });
     if (p === '/cli/bots' && m === 'GET') {
       // read-only bot state for the agent (no rows' links; commands stay the user's)
-      return send(res, 200, bots.list().map((b) => ({ person: b.person, label: b.label, online: b.online,
-        status: b.state && b.state.status, nowWorking: b.state && b.state.nowWorking, batch: b.state && b.state.batch,
-        counters: b.state && b.state.counters })));
+      const days = bots.today(); // today's work per site (built / submitted / skipped / errors / to do), e.g. for the run log
+      return send(res, 200, bots.list().map((b) => {
+        const d = days.find((x) => x.botId === b.botId);
+        return { person: b.person, label: b.label, online: b.online,
+          status: b.state && b.state.status, nowWorking: b.state && b.state.nowWorking, batch: b.state && b.state.batch,
+          counters: b.state && b.state.counters, today: d ? { date: d.date, since: d.since, totals: d.totals, sites: d.sites } : null };
+      }));
     }
     // Mail lane (the mail agent's own commands; see lib/mail.js)
     if (p === '/cli/mail-note' && m === 'POST') {
@@ -662,7 +666,7 @@ async function route(req, res) {
     addEvent({ kind: 'security', summary: 'Dashboard password changed; all devices signed out' });
     return send(res, 200, { ok: true });
   }
-  if (p === '/api/bots' && m === 'GET') return send(res, 200, { bots: bots.list(), commands: bots.COMMANDS });
+  if (p === '/api/bots' && m === 'GET') return send(res, 200, { bots: bots.list(), today: bots.today(), commands: bots.COMMANDS });
   if ((mm = p.match(/^\/api\/bots\/([\w-]{6,64})\/command$/)) && m === 'POST') {
     const b = await readBody(req);
     try { const c = bots.enqueue(mm[1], String(b.cmd || ''), b.args); throttledBotsPush(); return send(res, 200, { ok: true, id: c.id }); }

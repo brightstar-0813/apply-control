@@ -67,7 +67,7 @@
     es.addEventListener('state', (e) => { state = JSON.parse(e.data); renderState(); });
     es.addEventListener('event', (e) => { const ev = JSON.parse(e.data); addEvents([ev], true); if (ev.kind === 'say' || ev.kind === 'user' || ev.kind === 'stop' || ev.kind === 'mail') loadThread(); });
     es.addEventListener('tokens', (e) => { tokenJobs = JSON.parse(e.data).jobs || []; renderTokens(); });
-    es.addEventListener('bots', (e) => { botsData = JSON.parse(e.data).bots || []; renderBots(); if (state) { renderQuestions(); renderOverview(); } });
+    es.addEventListener('bots', (e) => { const d = JSON.parse(e.data); botsData = d.bots || []; todayData = d.today || []; renderBots(); if (state) { renderQuestions(); renderOverview(); } });
     es.addEventListener('question', () => notify('New question from the agent', 'Open the dashboard to answer.'));
     es.addEventListener('approval', () => notify('Approval needed', 'The agent is waiting for your OK.'));
   }
@@ -332,61 +332,99 @@
     catch (err) { $('mailErr').textContent = err.message; }
   });
 
-  // ---------------- overview (tiles + breakdown) ----------------
+  // ---------------- overview: today's work, profile by profile ----------------
   const BOARDS = [[/dice\.com$/, 'Dice'], [/indeed\.com$/, 'Indeed'], [/builtin/, 'Built In'], [/himalayas\.app$/, 'Himalayas'],
     [/jobright\.ai$/, 'JobRight'], [/jobgether\.com$/, 'Jobgether'], [/linkedin\.com$/, 'LinkedIn']];
   const ATS = [[/greenhouse\.io$/, 'Greenhouse'], [/workdayjobs\.com$/, 'Workday'], [/lever\.co$/, 'Lever'], [/ashbyhq\.com$/, 'Ashby'],
     [/icims\.com$/, 'iCIMS'], [/paylocity\.com$/, 'Paylocity'], [/smartrecruiters\.com$/, 'SmartRecruiters'], [/bamboohr\.com$/, 'BambooHR'],
     [/successfactors\.(com|eu)$/, 'SuccessFactors'], [/taleo\.net$/, 'Taleo'], [/jobvite\.com$/, 'Jobvite'], [/dice\.com$/, 'Dice Easy Apply'], [/indeed\.com$/, 'Indeed Apply']];
   const pick = (list, host, d) => { const h = String(host || '').toLowerCase(); const x = list.find(([re]) => re.test(h)); return x ? x[1] : d; };
-  const boardOf = (host) => pick(BOARDS, host, 'Direct / other');
+  const boardOf = (host) => pick(BOARDS, host, 'Direct / other'); // question cards
   const atsOf = (host) => pick(ATS, host, 'Unknown');
-  const bucket = (st) => (st === 'applied' ? 'sub' : st === 'error' || st === 'failed' ? 'err' : st === 'skipped' ? 'skip' : 'todo');
-  const num = (v, cls) => `<td class="n${v ? ' ' + cls : ' zero'}">${v}</td>`;
-  function table(title, rows, keyOf) {
-    const g = new Map();
-    for (const r of rows) { const k = keyOf(r.source); const o = g.get(k) || { sub: 0, err: 0, todo: 0, skip: 0, all: 0 }; o[bucket(r.status)] += 1; o.all += 1; g.set(k, o); }
-    const last = (k) => (k === 'Unknown' || k === 'Direct / other' ? 1 : 0);
-    const body = [...g.entries()].sort((x, y) => last(x[0]) - last(y[0]) || y[1].all - x[1].all)
-      .map(([k, o]) => `<tr><th scope="row">${esc(k)}</th>${num(o.sub, 'ok')}${num(o.err, 'bad')}${num(o.todo, '')}${num(o.skip, '')}${num(o.all, '')}</tr>`).join('');
-    return `<div class="card"><div class="tbl"><table class="stats"><thead><tr><th scope="col">${title}</th>` +
-      '<th scope="col" class="n">Submitted</th><th scope="col" class="n">Errors</th><th scope="col" class="n">To do</th><th scope="col" class="n">Skipped</th><th scope="col" class="n">All</th>' +
-      `</tr></thead><tbody>${body}</tbody></table></div></div>`;
+
+  // The server books each profile's work of the day (lib/bots.js, "today"): files built and rows
+  // that reached submitted / skipped / error, per job site. Nothing from earlier days is shown here.
+  let todayData = [];
+  const jobsOpen = new Map(); // botId -> the user's own open / closed choice for "Today's jobs"
+  const put = (el, html) => { if (el._html !== html) { el.innerHTML = html; el._html = html; } }; // no re-render (scroll, selection) without a change
+  const num = (v, cls) => `<td class="n${v ? (cls ? ' ' + cls : '') : ' zero'}">${v}</td>`;
+  const COLS = [['built', 'Built', 'info'], ['submitted', 'Submitted', 'ok'], ['skipped', 'Skipped', ''], ['errors', 'Errors', 'bad'], ['todo', 'To do', '']];
+  const dayTitle = (d) => { const [y, m, dd] = String(d || '').split('-').map(Number); return y ? new Date(y, m - 1, dd).toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' }) : ''; };
+  const agentWorking = () => !!state && !state.paused && !state.stopReq && ((state.runner && state.runner.running) || (state.busy && Date.now() - state.lastEventTs < 20 * 60e3));
+  // "Active" = its batch is running or paused, or the agent's status line names it while the agent works.
+  function activeOf(v) {
+    const bt = v.batch || {};
+    if (v.online && (bt.running || bt.paused)) return 2;
+    const line = agentWorking() ? String(state.status || '').toLowerCase() : '';
+    const words = `${v.label || ''} ${v.person || ''}`.toLowerCase().split(/[^a-z0-9']+/).filter((w) => w.length > 3);
+    return line && words.some((w) => line.includes(w)) ? 1 : 0;
+  }
+  function jobLine(j) {
+    const res = j.status === 'applied' ? ['Submitted', 'ok'] : j.status === 'skipped' ? ['Skipped', 'skip'] : j.status === 'error' ? ['Error', 'bad'] : ['Built', 'info'];
+    const name = `<b>#${esc(j.row)}</b> ${esc(j.company || '')}${j.title ? ` <span class="muted">· ${esc(j.title)}</span>` : ''}`;
+    return `<li><span class="tm">${hhmm(j.ts)}</span><span class="jx">${j.link ? `<a href="${esc(j.link)}" target="_blank" rel="noopener noreferrer">${name}</a>` : name}` +
+      `<span class="muted small">${esc(j.site)}${j.built && j.status ? ' · built today' : ''}${j.error ? ' · ' + esc(j.error) : ''}</span></span>` +
+      `<span class="res ${res[1]}">${res[0]}</span></li>`;
+  }
+  function profileParts(v, act, first) {
+    const name = String(v.label || v.person || 'Bot'); const t = v.totals; const bt = v.batch || {};
+    const bot = botsData.find((b) => b.botId === v.botId); const fl = bot && ((bot.state || {}).filters || []).find((f) => f.id === v.filter);
+    const facts = !v.online ? [`Bot window closed${v.lastSeen ? ' · last seen ' + hhmm(v.lastSeen) : ''}`]
+      : [bt.running ? 'Batch running' : bt.paused ? 'Batch paused' : 'Batch idle',
+        v.batchMode === 'generate' ? 'Generate' : v.batchMode === 'apply' ? 'Generate + Apply' : '', v.filter ? 'Filter: ' + ((fl && fl.label) || v.filter) : ''].filter(Boolean);
+    const lastOf = (f) => v.jobs.reduce((m, j) => Math.max(m, f(j) || 0), 0);
+    const last = { built: lastOf((j) => j.built), submitted: lastOf((j) => j.status === 'applied' && j.ts), skipped: lastOf((j) => j.status === 'skipped' && j.ts), errors: lastOf((j) => j.status === 'error' && j.ts) };
+    const ref = Math.max(v.lastActivity || 0, v.since || 0); // batch running, jobs left, nothing finished for 30+ min → may be stuck
+    const stale = v.online && bt.running && t.todo > 0 && ref && Date.now() - ref > 30 * 60e3;
+    const tile = (k, label, cls) => {
+      const note = k === 'todo' ? (t.ready ? `${t.ready} built, ready to apply` : '') : last[k] ? 'last ' + hhmm(last[k]) : '';
+      const tone = !t[k] ? '' : k === 'errors' ? 'warn' : cls === 'bad' ? '' : cls;
+      return `<div class="tile ${tone}"><span class="tl">${label}</span><b>${t[k]}</b><span class="tn">${esc(note)}</span></div>`;
+    };
+    const head = `<div class="prof-head"><h2><span class="dot ${v.online ? 'on' : ''}" title="${v.online ? 'bot window open' : 'bot window closed'}"></span> ${esc(name)}` +
+      `${act ? ' <span class="actv">Active</span>' : ''}</h2><span class="muted small">${esc(facts.join(' · '))}</span></div>` +
+      (v.nowWorking ? `<p class="prof-now"><b>Now:</b> ${esc(v.nowWorking)}</p>` : '') +
+      (v.status && v.status !== v.nowWorking ? `<p class="prof-now muted">${esc(v.status)}</p>` : '') +
+      (stale ? `<p class="prof-warn">Batch is running, but no job has finished since ${hhmm(ref)}. It may be stuck.</p>` : '');
+    const rows = v.sites.map((s) => `<tr><th scope="row">${esc(s.site)}</th>${COLS.map(([k, , cls]) => num(s[k], cls)).join('')}</tr>`).join('');
+    const day = `<div class="tiles">${COLS.map(([k, label, cls]) => tile(k, label, cls)).join('')}</div>` +
+      (v.sites.length ? '<div class="card"><div class="tbl"><table class="stats"><thead><tr><th scope="col">Site</th>' +
+        COLS.map(([, label]) => `<th scope="col" class="n">${label}</th>`).join('') + `</tr></thead><tbody>${rows}</tbody>` +
+        `<tfoot><tr><th scope="row">Total</th>${COLS.map(([k, , cls]) => num(t[k], cls)).join('')}</tr></tfoot></table></div></div>`
+        : '<p class="muted small">Nothing done today yet, and no jobs waiting.</p>') +
+      (v.since ? `<p class="muted small">Counting started at ${hhmm(v.since)} today. Work done before that is not included.</p>` : '') +
+      (v.partial ? '<p class="muted small">"To do" covers the rows this bot shares (the first 500).</p>' : '');
+    const open = jobsOpen.has(v.botId) ? jobsOpen.get(v.botId) : first;
+    const done = t.built + t.submitted + t.skipped + t.errors;
+    const jobs = v.jobs.length ? `<details class="jobs" data-bot="${esc(v.botId)}"${open ? ' open' : ''}><summary>Today's jobs (${v.jobs.length})</summary>` +
+      `<ul class="joblist">${v.jobs.map(jobLine).join('')}</ul>` +
+      (v.jobs.length >= 400 && done > v.jobs.length ? '<p class="muted small">The latest 400 jobs are listed; the numbers above count all of them.</p>' : '') + '</details>' : '';
+    return [head, day, jobs];
   }
   function renderOverview() {
     if (!state) return;
     const need = state.openQuestions.length + state.pendingApprovals.length;
-    const tile = (cls, label, v, note) => `<div class="tile ${cls}"><span class="tl">${label}</span><b>${v}</b><span class="tn">${esc(note || '')}</span></div>`;
-    const t = { applied: 0, todo: 0, queue: 0, error: 0, built: 0, today: 0, last: 0 };
-    const ago = (ts) => { const m = Math.round((Date.now() - ts) / 60e3); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.floor(m / 60)} h ${m % 60} min ago` : `${Math.floor(m / 1440)} d ago`; };
-    const sections = botsData.map((b) => {
-      const s = b.state || {}; const c = s.counters || {};
-      const name = String(b.label || b.person || 'Bot');
-      const todo = (c.pending || 0) + (c.running || 0); const err = c.error || 0;
-      const bu = b.built || {}; const last = bu.lastBuiltAt || 0;
-      // running batch with no new resume for 30+ min → something may be stuck
-      const stale = s.batch && s.batch.running && todo > 0 && (!last || Date.now() - last > 30 * 60e3);
-      const builtNote = `${bu.today || 0} today · ${last ? 'last ' + ago(last) : 'none seen yet'}`;
-      t.applied += c.applied || 0; t.todo += todo; t.queue += c.queue || 0; t.error += err;
-      t.built += (c.built ?? c.done) || 0; t.today += bu.today || 0; t.last = Math.max(t.last, last);
-      const rows = s.rows || []; const total = s.rowsTotal || rows.length;
-      const profile = b.profile || b.chromeProfile || '';
-      return `<section class="prof" aria-label="${esc(name)}">` +
-        `<div class="prof-head"><h2>${esc(name)} <span class="dot ${b.online ? 'on' : ''}" title="${b.online ? 'online' : 'offline'}"></span></h2>` +
-        `${profile ? `<span class="muted small">${esc(profile)}</span>` : ''}</div>` +
-        `<div class="tiles">${tile(stale ? 'warn' : 'info', 'Resumes built', c.built ?? c.done ?? '–', builtNote)}${tile('ok', 'Submitted', c.applied || 0)}${tile(err ? 'warn' : '', 'Errors', err)}` +
-        `${tile('', 'To do', todo)}${tile('info', 'Tracked', c.queue || 0)}</div>` +
-        (rows.length ? `<div class="grid2">${table('Job board', rows, boardOf)}${table('Application system', rows, atsOf)}` +
-          (rows.length < total ? `<p class="muted small span2">Tables cover the ${rows.length} of ${total} rows this bot shares (active rows first); the tiles count every row.</p>` : '') +
-          '</div>' : '<p class="muted small">No rows shared yet.</p>') +
-        '</section>';
+    const views = todayData.map((v) => [v, activeOf(v)])
+      .sort((a, b) => b[1] - a[1] || (b[0].lastActivity || 0) - (a[0].lastActivity || 0) || (b[0].online ? 1 : 0) - (a[0].online ? 1 : 0) || String(a[0].label).localeCompare(String(b[0].label)));
+    const sum = (k) => views.reduce((n, [v]) => n + v.totals[k], 0);
+    const part = (k, label, cls) => { const n = sum(k); return `<b class="${n ? cls : ''}">${n}</b> ${label}`; };
+    put($('tiles'), views.length
+      ? `<div class="day-head"><h2>Today <span class="muted">· ${esc(dayTitle(views[0][0].date))}</span></h2>` +
+        `<p class="totals">${views.length > 1 ? 'All profiles: ' : ''}${part('built', 'built', '')} · ${part('submitted', 'submitted', 'ok')} · ${part('skipped', 'skipped', '')} · ${part('errors', 'errors', 'bad')} · ${part('todo', 'to do', '')}` +
+        ` · <b class="${need ? 'warn' : ''}">${need}</b> need${need === 1 ? 's' : ''} you</p></div>`
+      : `<p class="totals muted">Open the bot window to see today's work.${need ? ` ${need} item${need === 1 ? '' : 's'} need you.` : ''}</p>`);
+    const box = $('breakdown'); const ids = views.map(([v]) => v.botId).join('|');
+    if (box._ids !== ids) { box.innerHTML = views.map(() => '<section class="prof"><div></div><div></div><div></div></section>').join(''); box._ids = ids; }
+    views.forEach(([v, act], i) => {
+      const sec = box.children[i]; const parts = profileParts(v, act > 0, i === 0);
+      sec.className = 'prof' + (act > 0 ? ' active' : ''); sec.setAttribute('aria-label', String(v.label || v.person || 'Bot'));
+      parts.forEach((html, k) => put(sec.children[k], html));
     });
-    $('tiles').innerHTML = botsData.length
-      ? `<p class="totals">All profiles: <b>${t.built}</b> resumes built (<b>${t.today}</b> today${t.last ? ', last ' + ago(t.last) : ''}) · <b class="ok">${t.applied}</b> submitted · <b>${t.todo}</b> to do · <b>${t.queue}</b> tracked` +
-        `${t.error ? ` · <b class="bad">${t.error}</b> errors` : ''} · <b class="${need ? 'warn' : ''}">${need}</b> need${need === 1 ? 's' : ''} you</p>`
-      : `<p class="totals muted">Open the bot window to see queue numbers.${need ? ` ${need} item${need === 1 ? '' : 's'} need you.` : ''}</p>`;
-    $('breakdown').innerHTML = sections.join('');
   }
+  $('breakdown').addEventListener('click', (e) => { // remember the user's own choice across live updates
+    const s = e.target.closest('summary'); const d = s && s.parentElement;
+    if (d && d.matches('details.jobs')) jobsOpen.set(d.dataset.bot, !d.open);
+  });
   $('thread').addEventListener('click', async (e) => {
     const id = e.target.dataset.del; if (!id) return;
     const li = e.target.closest('li');
@@ -439,7 +477,7 @@
 
   // ---------------- bots (bot bridge) ----------------
   let botsData = [];
-  async function loadBots() { const r = await api('/api/bots'); botsData = r.bots; renderBots(); if (state) { renderQuestions(); renderOverview(); } }
+  async function loadBots() { const r = await api('/api/bots'); botsData = r.bots || []; todayData = r.today || []; renderBots(); if (state) { renderQuestions(); renderOverview(); } }
   const CONFIRM = {
     start: 'Start the batch on this bot?', stop: 'Stop the batch?', skip: 'Skip the row the bot is working on?',
     rowApply: 'Open and apply this row now?', rowMarkApplied: 'Mark this row applied? Only do this after you saw a real confirmation page.',

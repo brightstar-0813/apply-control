@@ -184,6 +184,128 @@ test('bots: resume builds counted per day, queue reloads only re-base', () => {
   t = new Date(2026, 10, 23, 8, 0).getTime(); sync(25, 11); assert.equal(bots.list()[0].built.today, 0); // new day
 });
 
+test('bots: today = built / submitted / skipped / errors per site, first sight is only a baseline', () => {
+  const { createBots, siteOf } = require('../lib/bots');
+  assert.deepEqual(['www.dice.com', 'job-boards.greenhouse.io', 'acme.wd5.myworkdayjobs.com', 'careers.acme.com', ''].map(siteOf),
+    ['Dice', 'Greenhouse', 'Workday', 'Other sites', 'Other sites']);
+  const kv = new Map(); const store = { get: (k, d) => (kv.has(k) ? JSON.parse(kv.get(k)) : d), set: (k, v) => kv.set(k, JSON.stringify(v)) };
+  let t = new Date(2026, 11, 2, 9, 0).getTime();
+  const bots = createBots({ onEvent: () => {}, store, clock: () => t });
+  const row = (n, host, status, built, error) => ({ key: n, row: n, company: 'Co' + n, title: 'Dev', source: host, status, built, error, link: `https://${host}/job/${n}` });
+  const sync = (rows, person = 'avash-chapagain') => bots.sync({ botId: 'abc123-window', state: { person, personLabel: person, rows, rowsTotal: rows.length } });
+  const day = () => bots.today()[0];
+  const site = (name) => day().sites.find((s) => s.site === name);
+
+  sync([row(1, 'dice.com', 'pending', false), row(2, 'dice.com', 'applied', true), row(3, 'boards.greenhouse.io', 'done', true),
+    row(4, 'careers.acme.com', 'error', false, 'old'), row(5, 'dice.com', 'pending', false), row(6, 'dice.com', 'pending', false)]);
+  assert.deepEqual(day().totals, { built: 0, submitted: 0, skipped: 0, errors: 0, todo: 4, ready: 1 }); // work done before: not counted
+  assert.equal(day().since, t); assert.equal(day().jobs.length, 0);
+  assert.deepEqual(site('Dice'), { site: 'Dice', built: 0, submitted: 0, skipped: 0, errors: 0, todo: 3 });
+
+  t += 60e3; // #1 built and applied, #3 applied from its saved files, #5 skipped, #6 fails
+  sync([row(1, 'dice.com', 'applied', true), row(2, 'dice.com', 'applied', true), row(3, 'boards.greenhouse.io', 'applied', true),
+    row(4, 'careers.acme.com', 'error', false, 'old'), row(5, 'dice.com', 'skipped', false), row(6, 'dice.com', 'error', false, 'upload failed')]);
+  assert.deepEqual(day().totals, { built: 1, submitted: 2, skipped: 1, errors: 1, todo: 0, ready: 0 });
+  assert.deepEqual(site('Dice'), { site: 'Dice', built: 1, submitted: 1, skipped: 1, errors: 1, todo: 0 });
+  assert.deepEqual(site('Greenhouse'), { site: 'Greenhouse', built: 0, submitted: 1, skipped: 0, errors: 0, todo: 0 });
+  assert.equal(site('Other sites'), undefined); // yesterday's error is not today's work
+  assert.equal(day().jobs.find((j) => j.row === 6).error, 'upload failed');
+  assert.equal(day().lastActivity, t);
+
+  t += 60e3; // #6 retried: built, then applied → one submission, no error left
+  sync([row(1, 'dice.com', 'applied', true), row(2, 'dice.com', 'applied', true), row(3, 'boards.greenhouse.io', 'applied', true),
+    row(4, 'careers.acme.com', 'error', false, 'old'), row(5, 'dice.com', 'skipped', false), row(6, 'dice.com', 'running', true)]);
+  assert.deepEqual(day().totals, { built: 2, submitted: 2, skipped: 1, errors: 0, todo: 1, ready: 1 });
+  t += 60e3;
+  const end = [row(1, 'dice.com', 'applied', true), row(2, 'dice.com', 'applied', true), row(3, 'boards.greenhouse.io', 'applied', true),
+    row(4, 'careers.acme.com', 'error', false, 'old'), row(5, 'dice.com', 'skipped', false), row(6, 'dice.com', 'applied', true)];
+  sync(end);
+  assert.deepEqual(day().totals, { built: 2, submitted: 3, skipped: 1, errors: 0, todo: 0, ready: 0 });
+  assert.deepEqual(day().jobs.map((j) => j.row), [6, 1, 3, 5]); // latest first, one line per job
+
+  t += 60e3; // Load from sheet adds rows: new rows are a baseline, even when they arrive already applied
+  sync([...end, row(7, 'dice.com', 'pending', false), row(8, 'dice.com', 'applied', true)]);
+  assert.deepEqual(day().totals, { built: 2, submitted: 3, skipped: 1, errors: 0, todo: 1, ready: 0 });
+
+  const again = createBots({ onEvent: () => {}, store, clock: () => t }); // server restart: today's work stays, also with the bot window closed
+  assert.deepEqual(again.today()[0].totals, { built: 2, submitted: 3, skipped: 1, errors: 0, todo: 0, ready: 0 });
+  assert.equal(again.today()[0].online, false); assert.equal(again.list().length, 0);
+  again.sync({ botId: 'abc123-window', state: { person: 'avash-chapagain', rows: [...end, row(7, 'dice.com', 'skipped', false), row(8, 'dice.com', 'applied', true)], rowsTotal: 8 } });
+  assert.equal(again.today()[0].totals.skipped, 2); // changed while the server was down: booked when seen
+
+  t = new Date(2026, 11, 3, 8, 0).getTime(); // next day starts empty
+  sync([...end, row(7, 'dice.com', 'pending', false), row(8, 'dice.com', 'applied', true)]);
+  assert.deepEqual(day().totals, { built: 0, submitted: 0, skipped: 0, errors: 0, todo: 1, ready: 0 });
+  assert.equal(day().since, null); assert.equal(day().date, '2026-12-03');
+});
+
+test('bots: today with an older bridge (no built flag), then the flag arrives', () => {
+  const { createBots } = require('../lib/bots');
+  let t = new Date(2026, 11, 2, 9, 0).getTime();
+  const bots = createBots({ onEvent: () => {}, clock: () => t });
+  const row = (n, status, built) => ({ key: n, row: n, company: 'Co' + n, title: 'Dev', source: 'dice.com', status, link: `https://dice.com/job/${n}`, ...(built == null ? {} : { built }) });
+  const sync = (rows) => bots.sync({ botId: 'abc123-window', state: { person: 'dmario-lewis', personLabel: 'Lewis', rows, rowsTotal: rows.length } });
+  sync([row(1, 'pending'), row(2, 'done'), row(3, 'pending')]);
+  t += 60e3; sync([row(1, 'running'), row(2, 'applied'), row(3, 'pending')]);
+  assert.deepEqual(bots.today()[0].totals, { built: 0, submitted: 1, skipped: 0, errors: 0, todo: 2, ready: 0 }); // #2 was built before
+  t += 60e3; sync([row(1, 'done'), row(2, 'applied'), row(3, 'pending')]);
+  assert.equal(bots.today()[0].totals.built, 1);
+  t += 60e3; sync([row(1, 'done', true), row(2, 'applied', true), row(3, 'pending', true)]); // bot reloaded: #3 has old files, not built today
+  assert.equal(bots.today()[0].totals.built, 1);
+  t += 60e3; sync([row(1, 'done', true), row(2, 'applied', true), row(3, 'pending', true), row(4, 'pending', false)]);
+  t += 60e3; sync([row(1, 'done', true), row(2, 'applied', true), row(3, 'pending', true), row(4, 'running', true)]);
+  assert.deepEqual(bots.today()[0].totals, { built: 2, submitted: 1, skipped: 0, errors: 0, todo: 3, ready: 3 });
+});
+
+test('live page: today per profile and site, active profile first', () => {
+  const { createBots } = require('../lib/bots');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
+  const a = src.indexOf("// ---------------- overview: today's work"); const b = src.indexOf("$('thread').addEventListener");
+  assert.ok(a > 0 && b > a);
+  const mk = () => { // just enough of an element for the overview block
+    const e = { children: [], className: '', attrs: {}, addEventListener() {}, setAttribute(k, v) { e.attrs[k] = v; } }; let html = '';
+    Object.defineProperty(e, 'innerHTML', { get: () => html, set(v) { html = String(v); e.children = (html.match(/<section class="prof">/g) || []).map(() => Object.assign(mk(), { children: [mk(), mk(), mk()] })); } });
+    return e;
+  };
+  const els = { tiles: mk(), breakdown: mk() };
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const render = new Function('$', 'esc', 'hhmm', `let state = null, botsData = []; ${src.slice(a, b)}; return (today, st) => { todayData = today; state = st; renderOverview(); };`)((id) => els[id], esc, () => '10:00');
+  const st = (o = {}) => ({ openQuestions: [], pendingApprovals: [], status: '', busy: false, lastEventTs: 0, ...o });
+
+  render([], st());
+  assert.match(els.tiles.innerHTML, /Open the bot window/); assert.equal(els.breakdown.children.length, 0);
+
+  let t = new Date(2026, 11, 2, 9, 0).getTime();
+  const bots = createBots({ onEvent: () => {}, clock: () => t });
+  const row = (n, host, status, built) => ({ key: n, row: n, company: n === 1 ? '<Acme>' : 'Co' + n, title: 'Dev', source: host, status, built, link: `https://${host}/job/${n}` });
+  const sync = (id, person, label, rows, batch) => bots.sync({ botId: id, state: { person, personLabel: label, rows, rowsTotal: rows.length, batch, batchMode: 'apply', filter: 'dice', status: 'Ready.' } });
+  sync('aaaaaa-window', 'person-one', 'Anna One (SF)', [row(1, 'dice.com', 'pending', false), row(2, 'boards.greenhouse.io', 'pending', false)], { running: false });
+  sync('bbbbbb-window', 'person-two', 'Bela Two (SF)', [row(1, 'dice.com', 'pending', false)], { running: false });
+  t += 60e3;
+  sync('aaaaaa-window', 'person-one', 'Anna One (SF)', [row(1, 'dice.com', 'applied', true), row(2, 'boards.greenhouse.io', 'skipped', false)], { running: false });
+  sync('bbbbbb-window', 'person-two', 'Bela Two (SF)', [row(1, 'dice.com', 'pending', false)], { running: true });
+
+  render(bots.today(), st());
+  const secs = () => els.breakdown.children.map((s) => [s.attrs['aria-label'], s.className]);
+  assert.deepEqual(secs(), [['Bela Two (SF)', 'prof active'], ['Anna One (SF)', 'prof']]); // running batch first
+  assert.match(els.breakdown.children[0].children[0].innerHTML, /Active<\/span>.*Batch running · Generate \+ Apply · Filter: dice/);
+  assert.match(els.tiles.innerHTML, /All profiles: <b class="">1<\/b> built · <b class="ok">1<\/b> submitted · <b class="">1<\/b> skipped · <b class="">0<\/b> errors · <b class="">1<\/b> to do/);
+  const anna = els.breakdown.children[1].children;
+  assert.match(anna[1].innerHTML, /<th scope="row">Dice<\/th><td class="n info">1<\/td><td class="n ok">1<\/td><td class="n zero">0<\/td>/);
+  assert.match(anna[1].innerHTML, /<th scope="row">Greenhouse<\/th><td class="n zero">0<\/td><td class="n zero">0<\/td><td class="n">1<\/td>/);
+  assert.match(anna[1].innerHTML, /<tfoot><tr><th scope="row">Total<\/th><td class="n info">1<\/td><td class="n ok">1<\/td><td class="n">1<\/td>/);
+  assert.match(anna[1].innerHTML, /Counting started at 10:00 today/);
+  assert.match(anna[2].innerHTML, /^<details class="jobs" data-bot="aaaaaa-window"><summary>Today's jobs \(2\)/); // closed: not the top profile
+  assert.match(anna[2].innerHTML, /&#60;Acme&#62;.*Dice · built today.*Submitted/); assert.doesNotMatch(anna[2].innerHTML, /<Acme>/);
+
+  sync('bbbbbb-window', 'person-two', 'Bela Two (SF)', [row(1, 'dice.com', 'pending', false)], { running: false });
+  render(bots.today(), st());
+  assert.deepEqual(secs(), [['Anna One (SF)', 'prof'], ['Bela Two (SF)', 'prof']]); // nobody active: latest work first
+  assert.match(els.breakdown.children[0].children[2].innerHTML, /^<details class="jobs" data-bot="aaaaaa-window" open>/);
+  render(bots.today(), st({ status: 'Bela · Dice · #1 applying', busy: true, lastEventTs: Date.now() }));
+  assert.deepEqual(secs(), [['Bela Two (SF)', 'prof active'], ['Anna One (SF)', 'prof']]); // the agent's status line names it
+});
+
 test('tokens: job key from status, dedupe by message id, per-job sums', () => {
   const { jobKeyOf, createBook } = require('../lib/tokens');
   assert.equal(jobKeyOf('Avash · All · #24 Acme (Greenhouse) - filling').key, 'Avash #24');
