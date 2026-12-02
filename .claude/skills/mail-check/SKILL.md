@@ -57,7 +57,8 @@ this run opened. All helper output is small; everything large goes to a file.
    opened. End the run and say why (unattended: `mail-note --alert`). Never work around it:
    only the user enables a profile (CLAUDE.md rule 1).
 2. `evaluate_script { pageId: P, sourcePath: "C:/apply-control/scripts/cdp/outlook-whoami.js" }`
-   → `{ mailbox }`. Page still loading (`error`) → run it again, up to 3 times.
+   → `{ mailbox }`. The script itself waits up to 20 s for a fresh window's sign-in data; still
+   `error` → run it again, up to 3 times.
 3. In one message: `node scripts/mail/ledger.js start <p>` and Read `profiles/<id>.md`
    (`## Mail replies`: table + Shareable facts).
    `start` returns `{ mailbox, since, firstRun, reply: { mode, why, … }, open, interviews }`.
