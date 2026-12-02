@@ -43,4 +43,4 @@ description: How to handle Himalayas (himalayas.app) remote jobs with BrightStar
 ## 2026-11-30 (Lewis)
 - Read "Location requirements" **and** "How to apply" before Apply now. Portugal-only (LUZA #152), Philippines-only (D2B #14) → skip.
 - Apply only via a Himalayas talent account or by email (agency Dfbooking #57) → skip at once (no employer ATS).
-- Employer hops seen: Manatal `*.careers-page.com`, Zoho Recruit custom domains (image CAPTCHA), ADP WFN widget (site-other hosts.md).
+- Employer hops seen: Paylocity via the employer careers page (SingleStone → `singlestoneconsulting.com/careers` → `recruiting.paylocity.com/Recruiting/Jobs/Apply/<id>`, 2026-12-02), Manatal `*.careers-page.com`, Zoho Recruit custom domains (image CAPTCHA), ADP WFN widget (site-other hosts.md).
