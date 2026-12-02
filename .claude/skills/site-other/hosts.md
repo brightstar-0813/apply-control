@@ -295,6 +295,15 @@ Mutual of Omaha emails a "Next Step: Online Questionnaire" later (two-day window
   "Inspira Financial Trust, LLC Career Opportunities" → search Outlook for "Inspira".
 - Bot "Mark skipped": the reason prompt opens at once, so the click can report "did not become interactive" — answer
   with handle_dialog (accept + promptText); it is saved.
+- Career-center wizard (2026-12-01, req 26-1710, continued on the user's word): sign-in = mail link →
+  `myjobs.adp.com/<tenant>/auth` → mailbox address + 6-digit passcode mail (no password, no CAPTCHA); open the wizard
+  from the "1" badge on Application Status. Dojo pages, **no Autofill panel**: fill by hand. Step 6 "Preliminary
+  Questions" shows one question at a time; the next appears ~3 s after a radio click. Radios are `#uniqName_22_<n>`
+  (ids skip); Next = `div.appGo.center` (two in the DOM, `offsetParent` null until the question list is complete).
+  Stay away from "Remove me from consideration". Questions seen: worked in Financial Services / FinTech, "terminated
+  from employment or asked to resign" → profile file; not there → `Q<n>`, tab left open.
+- `scripts/cdp/adp-wfn-questions.js` is for workforcenow.adp.com only and **clicks** radios + Next: not a question
+  lister, never run it on this wizard.
 
 ## Labur career portal (labur.com/material/views/labur/bullhorn/) — 2026-11-29, #139
 - Bullhorn OSCP portal is broken: `<main>` stays empty, console `[$injector:modulerr] … CareerPortal … vcRecaptcha is
@@ -344,6 +353,12 @@ Mutual of Omaha emails a "Next Step: Online Questionnaire" later (two-day window
 - Done = heading swaps to "Thank you for your application!" at the same `/apply` URL — confirm-check reads too early;
   wait and re-read.
 - `/jobs` list 404s → find the posting with a Google `site:<company>.careers-page.com` search.
+- 2026-12-01 (#88): the form sits in a **shadow root** (`document.forms.length` 0) → `form-summary.js` and
+  `confirm-check.js` see nothing, also on the thank-you page; confirm from a snapshot file (`heading "Thank you for
+  your application!"`). Apply now reloads the same `/apply` URL: a script waiting across the click dies ("Execution
+  context was destroyed") → read again after the navigation.
+- Panel leaves the SMS consent box unchecked (→ the profile's SMS value) and its Terms tick may not register (Apply now
+  stays disabled) → one real click on that checkbox.
 
 ## AppOne / Paychex (`*.appone.com`, End.asp) — 2026-11-30, NewEdge #85 via SimplyHired
 - Account wall: register on the www2 page (panel only loads there; password by panel Autofill). Username field is

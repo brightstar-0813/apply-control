@@ -52,6 +52,18 @@ description: How to apply on Indeed (indeed.com, smartapply.indeed.com) with Bri
 - SmartApply may open straight at Review with an OLD stored resume → "Edit resume" → resume-selection → "Resume
   options" → "Upload a different file" (upload_file works) → Continue. Review contents sit in a same-origin iframe.
 
+## 2026-12-01 (#57, #62)
+- The stored resume on Review can carry the **same file name** as the row's tailored file ("Uploaded 2 days ago"): the
+  name proves nothing, check the upload age. Replace: "Edit resume" → `/form/resume-selection-module/resume-selection`
+  → "Use a different resume" → the dialog button "Upload a resume PDF, DOC and DOCX up to 5 MB." takes `upload_file` →
+  "Uploaded just now" → Continue.
+- Modal "Save application progress before you exit" → Close keeps the form.
+- Read every free-text answer on the questions page before Continue: the bot put unrelated resume text into "What drew
+  you to <company>…" (bot backlog, safety).
+- A SimplyHired row can hand over to **ADP Workforce Now** (`workforcenow.adp.com/mascsr/…/recruitment.html`,
+  `source=IN`) instead of hosted Indeed Apply. The bot's "A CAPTCHA is on the page" there is the invisible reCAPTCHA of
+  the guest step "Tell us about yourself", not a challenge → site-other `hosts.md`, ADP WFN section.
+
 ## Cloudflare "Additional Verification Required" (2026-11-29)
 - Indeed viewjob showed Cloudflare "Just a moment… / Additional Verification Required" after ~6 Indeed opens in an hour;
   it cleared once by itself, then came back on the next viewjob a few minutes later. = rate-limit signal: hold all

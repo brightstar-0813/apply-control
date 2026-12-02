@@ -34,7 +34,7 @@ Hybrid / on-site, Secret+ clearance required, non-Salesforce role, LinkedIn → 
 
 **Close the row yourself (user Q16, 2026-11-29 — the main session only spot-checks):** after
 `confirm-check.js` shows a real confirmation (or an "Applied"/"Applied on <today>" listing), in the bot
-window: take_snapshot to a file, grep the row block (`uid=… "<row>"`, company 2 lines below) and
+window (`select_page` with `bringToFront` first, else a row click times out): take_snapshot to a file, grep the row block (`uid=… "<row>"`, company 2 lines below) and
 `button "Start"` in the same grep, click the row's **Mark applied**. For a skip (already applied / non-US /
 hybrid / Secret+ / not a real application) click **Mark skipped** and answer the prompt with
 `handle_dialog` (short reason). The queue list re-renders 2–3 s after each mark → wait, re-snapshot before
@@ -49,14 +49,17 @@ press Start, and return the question. Never Mark applied without a seen confirma
 `C:\apply-control\scripts\cdp\`: `form-summary.js` (url, empty required fields, panel, CAPTCHA,
 buttons), `confirm-check.js` (thank-you page?), Workday: `workday-step.js`, `workday-next.js`
 (read its header first). **uids:** `take_snapshot` with `filePath` in the scratchpad the main
-session gives you, then grep the file.
+session gives you, then grep the file (Grep tool: write the path as `C:\Users\Administrator\…`; it finds
+nothing under the short `ADMINI~1` form).
 
 **Login / sign-up / email code:** create accounts with the profile email; passwords only via the
 bot's in-page **Autofill** panel button (never type, read or log one). Verification mail → the
 person's Outlook tab, read-only (never send / reply / delete / move). First search Outlook for the
 company: an "Application received / Thank you for applying" mail for that company (any title, Avash + Lewis — user Q10,
 2026-11-29) = already applied → Mark skipped, `skipped: already applied <company> <date>`. Outlook search can stay scoped to one folder
-(e.g. Junk) from an earlier search: click "Search in all folders" before trusting "no results".
+(e.g. Junk) from an earlier search: click "Search in all folders" before trusting "no results". Take a fresh snapshot right before typing in the
+Outlook search box: a stale uid can land on **New mail** (12-01: an empty compose window opened). If that
+happens type nothing, discard it, and report it.
 
 **Site skill:** read only the sections of `c:\apply-control\.claude\skills\site-<name>\SKILL.md`
 that match what you see (Grep the file for the host or the symptom, then Read those lines).

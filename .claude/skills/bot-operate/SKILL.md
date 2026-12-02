@@ -47,7 +47,10 @@ Live tab → *Tokens per apply* (`node dashboard/cli.js tokens`), booked by the 
 ("… · polling") after it, or the calls land on the wrong row. Queue-wide subagents (Outlook pre-check, row removals) → post a row-less status first (11-29: they were booked to #46).
 
 Scripts live in `C:\apply-control\scripts\cdp\` — call them with `evaluate_script`
-`sourcePath` (no code in the call) and `waitForStableDom: false`. All read-only.
+`sourcePath` (no code in the call) and `waitForStableDom: false`. A–D are read-only. Not every other
+file there is: `adp-wfn-questions.js` (workforcenow.adp.com screeners only; clicks radios + Next up to
+Review) and `workday-next.js` (presses Save and Continue) act on the apply tab. Read a script's header
+before running it or naming it in a subagent brief.
 
 | | File | Run on | Returns |
 |---|------|--------|---------|
@@ -90,7 +93,7 @@ filter click rebuilds the queue from `all_us_jobs`; if `all_us_jobs` is empty, s
 | Clear queue / Reset | `#clearJobs #reset` | **Ask the user first** — destructive |
 | Queue list | `#queueList`, `#queueSearch`, `#queueNowWorking` | Row actions: open link, Files, Remove (pending only; a pending row has no Mark skipped, so a removed row comes back at the next sheet load), Retry (error), **Mark applied ✓**, **Apply**. **Use the `click` tool, never a page script** (rule 2; a state-changing `evaluate_script` on the bot page is denied): `select_page` the bot window with `bringToFront` (else the click times out), snapshot to a file, grep the company with `-A` for its `button "Remove"`, click once. The confirm dialog is at the end of the next snapshot as `"Remove job?"`, `"<Company> — <Title>"`, buttons Cancel / Remove (grep `Remove job`; it is not printed as `alertdialog`) — check it names the right job, then click that Remove. A click on a row button while the dialog is open hits the overlay and cancels it. The list re-renders twice within ~3 s of a removal and the row uids change → wait 3.5 s, new snapshot; the header buttons keep their uids |
 | Mark skipped ⏭ | row button | Sheet `Skipped — <reason>`; Start never reopens it. Opens a native `window.prompt` → `click` the button, then `handle_dialog` accept with `promptText: "<reason>"` (short: closed / hybrid/on-site / non-US / duplicate of applied row N / needs review). Find the row by `.queue-item` whose **first line** is the row number (any-line match hits ATS scores). In storage a hand skip is `skippedByHand: true` + `error: "Skipped — <reason>"`; `status` and `applied` do not change (script A still counts the row under its old status) and the button becomes "Undo skip" |
-| Mark applied ✓ | row button | Sheet Applied + queue `applied`. Only after a confirmed submission by hand. On `done` rows and on not-yet-applied **duplicate** skips |
+| Mark applied ✓ | row button | Sheet Applied + queue `applied`. Only after a confirmed submission by hand. On `done` rows and on not-yet-applied **duplicate** skips. Bot window in front first (`select_page` + `bringToFront`), else the click times out; the bot can also pick up the confirmation page itself ~3 s after a hand submit → re-read the row before clicking |
 | Apply (row) | row button | Manual apply assist (opens job + panel). Non-hosted rows get marked Applied on the sheet when opened — don't use it just to "check" a row |
 
 Row statuses: `pending`, `running`, `done`, `skipped`, `error` (+ `applied`, `applyAttempted`,

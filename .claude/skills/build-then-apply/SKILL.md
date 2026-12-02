@@ -48,6 +48,11 @@ Generate, then Generate + Apply. Allow auto submit still comes from `profiles/<i
    clicks, re-snapshot. Tell the user the list in the status line. Bot ≥ 018d1dc does this itself when
    `#skipSameCompanyToggle` is on (Avash: on) — then only verify with `precheck_queue` dryRun
    (`same_company_applied`) and handle what it misses (company spelled differently).
+   Applications older than the run logs are invisible to this sweep (12-01: two built rows had been
+   applied to months earlier; each cost a hand-off, and a self-submit row would have gone out twice) →
+   for built rows whose company has no run-log line, search the person's Outlook ("Search in all
+   folders", read-only) per company in ONE queue-wide subagent (row-less status first) and Mark skipped
+   the hits before Start.
 1. Click **Generate + Apply** (`#batchModeApply`); verify `mode: "apply"` and `submit` = the profile
    value. Reload nothing (no code change).
 2. Click **Start**. The bot applies the `done` backlog from saved folders (no new ChatGPT build),
