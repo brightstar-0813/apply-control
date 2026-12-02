@@ -331,6 +331,16 @@ Mutual of Omaha emails a "Next Step: Online Questionnaire" later (two-day window
   reveals it). Textareas `dijit_form_SimpleTextarea_<n>`: focus by script, `type_text` + Tab. Also asked there: a
   conflict-of-interest block (outside employment or volunteering, personal relationships, financial interest, board
   seats) and a final "I certify …" Yes → profile file, else `Q<n>`.
+- Step 6 → submit (2026-12-02, confirmed "Thank you! We have all the information we need at this time for your submittal to
+  Req <id>"): radios have no `label[for]` (option text = the nearest ancestor holding exactly one radio); `input.click()` by
+  script checks one and reveals the next row after 1–3 s → set a whole block in one script that waits for each row. The
+  optional disclosure textarea gates the "I certify" row: focus it by script + Tab (empty) reveals it; that radio needs a
+  real `click` (uid from a snapshot). **Next** = `div.appGo.center` (`data-dojo-attach-point="thePagerSingleGo"`), an empty
+  div missing from the a11y snapshot → click it by script; it shows only once every visible required row is answered.
+  Step 7 "Documents" is the last step before submit: `button "SELECT FILES"` takes `upload_file` (the row's own
+  `*_Resume.pdf`, not the stored "Existing resume"; no cover-letter slot); Next there **submits, no review page**. Steps
+  8–12 in the header (Application Form, Offer Letter, EEO, Background Check, Additional Disclosures) are later-stage.
+- After `close_page` the MCP's selected page can fall to another profile's bot window → pass `pageId` on every call.
 - `scripts/cdp/adp-wfn-questions.js` is for workforcenow.adp.com only and **clicks** radios + Next: not a question
   lister, never run it on this wizard.
 
