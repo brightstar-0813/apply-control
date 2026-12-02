@@ -237,6 +237,11 @@ test('bots: today = built / submitted / skipped / errors per site, first sight i
   sync([...end, row(7, 'dice.com', 'pending', false), row(8, 'dice.com', 'applied', true)]);
   assert.deepEqual(day().totals, { built: 0, submitted: 0, skipped: 0, errors: 0, todo: 1, ready: 0 });
   assert.equal(day().since, null); assert.equal(day().date, '2026-12-03');
+
+  // Mark skipped by hand: the bot keeps status done / pending with "Skipped — <reason>" in error
+  t += 60e3;
+  sync([...end, row(7, 'dice.com', 'pending', false, 'Skipped — On hold - CAPTCHA'), row(8, 'dice.com', 'done', true, 'Skipped — already applied 9/1/2026')]);
+  assert.deepEqual(day().totals, { built: 0, submitted: 0, skipped: 2, errors: 0, todo: 0, ready: 0 }); // both skipped today; neither is still to do
 });
 
 test('bots: today with an older bridge (no built flag), then the flag arrives', () => {

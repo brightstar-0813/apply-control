@@ -45,8 +45,14 @@ function siteOf(host) { const h = String(host || '').toLowerCase(); const x = SI
 // A row's result for the day. Everything else (pending, running, paused, done) is still to do.
 const OUTCOME = { applied: 'applied', skipped: 'skipped', error: 'error', failed: 'error' };
 const COUNT_OF = { applied: 'submitted', skipped: 'skipped', error: 'errors' };
+// A row skipped by hand (Mark skipped: already applied, on hold, needs review) keeps the bot status
+// "done" or "pending" and carries "Skipped — <reason>" in its error: it is skipped, not still to do.
+const statusOf = (r) => { const s = String(r.status || ''); return s !== 'applied' && (r.hand === true || /^skipped\b/i.test(String(r.error || ''))) ? 'skipped' : s; };
 // Sheet row + job link: a re-sorted sheet gives new ids (a new baseline), never a false count.
 const rowId = (r) => `${Number(r.row) || 0}:${crypto.createHash('sha1').update(String(r.link || `${r.company}|${r.title}`)).digest('base64url').slice(0, 10)}`;
+// Row snapshot per bot. v2: hand-skipped rows read as skipped (a new baseline, so rows skipped
+// before the change are not booked as today's skips).
+const SNAP_KEY = 'rows2:';
 const DAY_JOBS_MAX = 400; // jobs listed per profile and day (the counts always cover all of them)
 
 function createBots({ onEvent, store = null, clock = () => Date.now() }) {
@@ -71,7 +77,7 @@ function createBots({ onEvent, store = null, clock = () => Date.now() }) {
   function trackDay(b, st) {
     if (!Array.isArray(st.rows)) return;
     const t = clock(); const person = String(st.person || b.person || '');
-    if (b.snap === undefined) b.snap = (store && store.get('rows:' + b.botId, null)) || null;
+    if (b.snap === undefined) b.snap = (store && store.get(SNAP_KEY + b.botId, null)) || null;
     const prev = b.snap; const day = ledger(b, person, dayOf(t));
     const queue = Number(st.rowsTotal) || st.rows.length;
     const sameQueue = !!prev && prev.queue === queue; // a queue reload never undoes a result
@@ -80,7 +86,7 @@ function createBots({ onEvent, store = null, clock = () => Date.now() }) {
     const flag = st.rows.length ? st.rows.some((r) => typeof r.built === 'boolean') : !!(prev && prev.flag);
     const builtBase = !!prev && !prev.flag && flag;
     for (const r of st.rows) {
-      const id = rowId(r); const status = String(r.status || ''); const p = prev && prev.rows[id];
+      const id = rowId(r); const status = statusOf(r); const p = prev && prev.rows[id];
       // files on disk: the bridge's own flag; an older bridge (bot not reloaded yet) → read it off the status
       const built = typeof r.built === 'boolean' ? r.built
         : status === 'pending' ? false : status === 'done' || status === 'applied' ? true : p ? !!p[1] : true;
@@ -109,7 +115,7 @@ function createBots({ onEvent, store = null, clock = () => Date.now() }) {
     }
     b.snap = { queue, flag, since: prev ? prev.since : t, rows: next };
     if (prev && prev.flag !== flag) snapChanged = true;
-    if (store && snapChanged) store.set('rows:' + b.botId, b.snap);
+    if (store && snapChanged) store.set(SNAP_KEY + b.botId, b.snap);
     if (store && dayChanged) store.set(`day:${b.botId}:${person}`, day);
   }
 
@@ -127,7 +133,7 @@ function createBots({ onEvent, store = null, clock = () => Date.now() }) {
     for (const j of jobs) { if (j.built) add(j.source, 'built'); if (COUNT_OF[j.status]) add(j.source, COUNT_OF[j.status]); }
     const rows = Array.isArray(st.rows) ? st.rows : [];
     for (const r of rows) {
-      if (OUTCOME[r.status]) continue;
+      if (OUTCOME[statusOf(r)]) continue;
       add(r.source, 'todo');
       if (typeof r.built === 'boolean' ? r.built : r.status === 'done') totals.ready += 1; // files built, not applied yet
     }
