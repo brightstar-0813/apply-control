@@ -405,3 +405,23 @@ Mutual of Omaha emails a "Next Step: Online Questionnaire" later (two-day window
 - Flow: Bio → EEO → screeners → Resume → DocumentUpload (cover) → Education (Edit → Save each, real click) →
   Military / Skills / Cert "Continue Profile" → AdditionalInfo → Disclaimer → Finalize → Finish.
 - Upload modal = `upload_file` + **Import**. Done = End.asp "Thank You" (confirm-check matches).
+
+## isolvedhire (`*.isolvedhire.com`) — 2026-12-02, Coleson #23
+- The city in the title is misleading: remote is limited to residents of a **state list** in the body → check the
+  person's state first.
+- Sign-in: phone step → "Use email instead" → 6-digit code from the person's Outlook → contact dialog (communication
+  policy dropdown + privacy checkbox).
+- Pages: Instructions → Resume → Voluntary Disclosure (CC-305) → Source → Submit. On Source `#next` does nothing (bot:
+  "Reached the step limit") → use the left-nav **"Submit Application"** link. Done = "Application Complete"
+  (`thanks.php`).
+
+## ClearCompany (`<co>.clearcompany.com/careers/jobs/<id>/apply`) — 2026-12-02, Slipstream IT #24
+- The form sits in **two nested shadow roots** → bot says "No application form found" and leaves required fields (e.g.
+  education text) empty; `form-summary.js` sees nothing. 3 pages, Continue on each.
+- Check Outlook for "Application Received" first (pre-sheet applications).
+
+## Humana (`careers.humana.com`, Phenom) — 2026-12-02, #146
+- "Eligible Locations" under Work Style **Remote** = remote only from those metros (e.g. TX / DC / KY / TN) → person
+  outside them → skip.
+- Bot may report "Reached Submit (send)" on the job page with no form open — false status. Humana's older applications
+  ran on Workday: search Outlook for the company before applying.

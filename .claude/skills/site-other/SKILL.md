@@ -30,7 +30,8 @@ description: Host → site-skill routing table for BrightStar Bid Bot apply tabs
 UKG / UltiPro (`recruiting.ultipro.com`) · UKG careers (`apply.ukg.com`) · JazzHR (`*.applytojob.com`) ·
 BambooHR · Rippling (`ats.rippling.com`) · Jobvite · CareerPlug · Dayforce · Oracle Cloud HCM
 (`*.oraclecloud.com`) · ADP Workforce Now · Zoho Recruit · SuccessFactors · arc.dev · SkipTheDrive · arbeitnow ·
-PageUp People (`*.pageuppeople.com`)
+PageUp People (`*.pageuppeople.com`) · isolvedhire (`*.isolvedhire.com`) · ClearCompany (`*.clearcompany.com`) ·
+Humana Phenom (`careers.humana.com`)
 
 **Read only your host's section:** `Grep "^## " hosts.md` → line numbers → `Read` with offset/limit.
 Never load the whole file. Add new single-sighting notes there as a `## Name (host)` section.
