@@ -54,3 +54,18 @@ SMS = No, any "how did you hear").
   `#public-site-address-us-state-dropdown-list-container`.
 - Address Line 1 shows "Address is required" until a suggestion is picked: retype it and click the matching option.
 - Success page: `/Recruiting/Jobs/Success/<id>` "Your application has been received!".
+
+## 2026-12-03 (Powerhouse Institute #187, 3-step variant)
+- Route from Himalayas (signed out "Apply now" = sign-up link): company website → careers page embeds a Paylocity iframe
+  (`recruiting.paylocity.com/recruiting/jobs/All/<guid>`) → job at `/Recruiting/Jobs/Apply/<id>`.
+- Address Line 1 is a suggester that only matches street text, but takes free text without a pick → use the profile
+  file's address answer (no street on file → city + state there, per the profile file).
+- SMS option text is "Yes*" (an exact "Yes" match fails).
+- "How did you hear about us?" radio can be empty after a session restart; the only sign is "Please correct missing or
+  invalid fields" + a red "Please select an option" → check it before Next Step.
+- `form-summary.js` lists "Country United States" / "State VA" as empty required fields even when set (inputs read
+  value="") → ignore those two.
+- Step 2 "Additional Questions" can hold employer screeners (citizenship, clearance level, local-to-area, residency,
+  years-of-X buckets, certification checklist, education) → profile file answers; unknown years → `question:`.
+- Review step: acknowledgement checkbox → Submit; success page `/Recruiting/Jobs/Success/<id>` "Your application has
+  been received!".
