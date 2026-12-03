@@ -20,6 +20,7 @@ const USAGE = `usage: node scripts/mail/ledger.js <command> <person> [options]
   start                                   mailbox, now, since, reply mode, open M<n> items, booked interviews
   new [--file f] [--append] [--folder name]        rows of mail/<id>/inbox.json not handled yet, numbered (-> mail/<id>/new.json):
                                           rows to judge in full, routine rows (receipt, code, alert, ours) one line per sender
+  left                                    rows of the last listing still in no ledger entry (after the pre-check)
   show (--n 1,2,5-9 | --hint alert)       full lines of rows of the last listing
   url (--n 1,2,5-9 | --mid M3)            the Outlook address that opens the thread (for navigate_page)
   skip (--n 1,2,5-9 | --hint receipt,code,alert,ours) [--class noise] [--note t]      rows not opened
@@ -259,7 +260,37 @@ function listing(rows) {
   return lines;
 }
 
+// Senders a mail run judged as noise at least LEARN_MIN times and never as anything else (scripts/mail/precheck.js
+// skips their rows without a model run). Only judgments count: rows skipped in bulk by hint are not a judgment.
+const LEARN_MIN = 2;
+function learnedNoise(entries) {
+  const by = new Map();
+  for (const e of entries) {
+    if (e.t !== 'mail' || !e.addr) continue;
+    const addr = String(e.addr).toLowerCase();
+    const judged = !(e.action === 'skipped' && ROUTINE.includes(e.note)) && e.note !== LEARNED_NOTE;
+    const c = by.get(addr) || { noise: 0, other: 0 };
+    if (e.cls !== 'noise') c.other++; else if (judged) c.noise++;
+    by.set(addr, c);
+  }
+  return new Set([...by].filter(([, c]) => c.noise >= LEARN_MIN && !c.other).map(([a]) => a));
+}
+const LEARNED_NOTE = 'learned noise sender';
+
+// Pre-check notes for the model run that follows it (warnings of the listing): mail/<id>/precheck.json.
+function loadPrecheck(p) { try { return JSON.parse(fs.readFileSync(fileOf(p, 'precheck.json'), 'utf8')); } catch { return null; } }
+
 const COMMANDS = {
+  // Rows of the last listing that are in no ledger entry yet, as "new" prints them (mode "judge": the
+  // pre-check listed the folders and skipped the routine rows; numbers stay valid for skip / add --n).
+  left({ p, entries }) {
+    const done = new Set(entries.filter((e) => e.t === 'mail').map((e) => e.key));
+    const rows = loadNew(p).filter((r) => !done.has(r.key));
+    const pre = loadPrecheck(p) || {};
+    const head = `Left from the pre-check listing (${pre.when || '?'}): ${rows.length} rows${pre.skipped ? ` (already skipped: ${pre.skipped})` : ''}`;
+    return { code: 0, out: [head, ...(pre.warnings || []), ...listing(rows)].join('\n') };
+  },
+
   start({ p, s, now, entries }) {
     fs.mkdirSync(path.dirname(fileOf(p, 'new.json')), { recursive: true }); // the page scripts save their output here
     const { since, first } = sinceOf(entries, now);
@@ -499,4 +530,4 @@ if (require.main === module) {
   process.exitCode = r.code;
 }
 
-module.exports = { run, read, replyMode, checkSlot, freeWindows, windowsText, sinceOf, openItems, hint, CLASSES, ACTIONS };
+module.exports = { run, read, replyMode, checkSlot, freeWindows, windowsText, sinceOf, openItems, hint, learnedNoise, isRoutine, CLASSES, ACTIONS, ROUTINE, LEARNED_NOTE };

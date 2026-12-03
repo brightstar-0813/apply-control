@@ -65,6 +65,7 @@ function normCfg(c) {
     maxMinutes: Number(c.maxMinutes) > 0 ? Number(c.maxMinutes) : 25,
     model: c.model ? String(c.model) : null,
     settingsFile: c.settingsFile ? String(c.settingsFile) : null,
+    precheck: c.precheck !== false,
   };
 }
 
@@ -133,14 +134,38 @@ function fileLister() {
   return list;
 }
 
-function createMail({ getCfg, db, makeRunner, addEvent, slack, pushState, broadcast, isStopped, isPaused, listPeople }) {
+// Pre-check before a scheduled "check" (scripts/mail/precheck.js, no model run): lists the folders, skips the
+// routine and learned-noise rows. -> { promise: Promise<{ result: done|judge|stop|error, ... }>, kill() }
+const PRECHECK_MAX_MS = 6 * 60e3;
+function spawnPrecheck(person) {
+  const { spawn } = require('node:child_process');
+  let child = null, timer = null;
+  const promise = new Promise((resolve) => {
+    let out = '', settled = false;
+    const end = (r) => { if (!settled) { settled = true; clearTimeout(timer); resolve(r); } };
+    try {
+      child = spawn(process.execPath, [path.join(WORKSPACE, 'scripts', 'mail', 'precheck.js'), person], { cwd: WORKSPACE, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+    } catch (e) { end({ result: 'error', why: 'pre-check not started: ' + e.message }); return; }
+    timer = setTimeout(() => { try { child.kill(); } catch { /* gone */ } end({ result: 'error', why: 'pre-check took longer than ' + PRECHECK_MAX_MS / 60e3 + ' min' }); }, PRECHECK_MAX_MS);
+    child.stdout.on('data', (d) => { out += d; });
+    child.on('error', (e) => end({ result: 'error', why: 'pre-check not started: ' + e.message }));
+    child.on('close', (code) => {
+      const line = out.trim().split('\n').pop() || '';
+      try { end(JSON.parse(line)); } catch { end({ result: 'error', why: `pre-check exit ${code}: ${line.slice(0, 200) || 'no output'}` }); }
+    });
+  });
+  return { promise, kill: () => { try { if (child) child.kill(); } catch { /* gone */ } } };
+}
+
+function createMail({ getCfg, db, makeRunner, addEvent, slack, pushState, broadcast, isStopped, isPaused, listPeople, runPrecheck }) {
+  const precheckRun = runPrecheck || spawnPrecheck;
   const cfgNow = () => normCfg((getCfg() || {}).mail);
   const stopped = () => !!(isStopped && isStopped());
   const paused = () => !!(isPaused && isPaused());
   const push = () => { if (pushState) pushState(); };
   const lister = listPeople || fileLister();
 
-  let current = null;  // { person, mode, reason, started }
+  let current = null;  // { person, mode, reason, started, phase?: 'precheck', pre?: handle }
   let killReq = false; // STOP hit a running mail run: its remaining tool calls are denied
   let nextCache = null;
 
@@ -204,7 +229,7 @@ function createMail({ getCfg, db, makeRunner, addEvent, slack, pushState, broadc
     let n = 0;
     for (const person of persons) {
       if (queue.some((q) => q.person === person && q.mode === mode)) continue;
-      if (mode === 'check' && current && current.person === person && current.mode === 'check') continue;
+      if (mode === 'check' && current && current.person === person && (current.mode === 'check' || current.mode === 'judge')) continue;
       queue.push({ person, mode, reason: reason || null, ts: Date.now() });
       n++;
     }
@@ -232,29 +257,80 @@ function createMail({ getCfg, db, makeRunner, addEvent, slack, pushState, broadc
         continue;
       }
       if (next.mode === 'answers' && !pendingFor(next.person)) continue;        // already picked up by an earlier run
-      const file = settingsPath();
-      // Fail closed: without its settings file a mail run would get the apply session's permissions.
-      if (!fs.existsSync(file)) { failStart(next, 'mail settings file not found: ' + file); continue; }
-      const args = ['--settings', file];
-      if (c.model) args.push('--model', c.model);
-      const prompt = `Scheduled mail run for person "${next.person}", mode "${next.mode}". Read .claude/skills/mail-check/SKILL.md and follow it exactly. ` +
-        'Nobody is at the terminal: use the dashboard mail commands from the skill, never ask in the terminal.';
-      current = { person: next.person, mode: next.mode, reason: next.reason || null, started: Date.now() };
-      killReq = false;
-      try {
-        runner.start({ prompt, args, permissionMode: 'dontAsk', maxMs: c.maxMinutes * 60e3,
-          env: { BIDBOT_MAIL_RUN: '1', BIDBOT_MAIL_PERSON: next.person } });
-      } catch (e) {
-        current = null;
-        failStart(next, e.message);
-        continue;
-      }
-      setPerson(next.person, { lastStart: current.started, mode: next.mode });
-      addEvent({ kind: 'mail', summary: `[mail ${next.person}] Mail run started (${next.mode}${next.reason ? ', ' + next.reason : ''})` });
-      started = true;
+      if (next.mode === 'check' && c.precheck) { startPrecheck(next); started = true; continue; }
+      started = startRun(next, next.mode);
     }
     if (changed) { saveQueue(); push(); }
     return started;
+  }
+
+  // The headless model run. mode: check (full listing), judge (rows the pre-check left), answers.
+  function startRun(next, mode, started = Date.now()) {
+    const c = cfgNow();
+    const file = settingsPath();
+    // Fail closed: without its settings file a mail run would get the apply session's permissions.
+    if (!fs.existsSync(file)) { failStart(next, 'mail settings file not found: ' + file); return false; }
+    const args = ['--settings', file];
+    if (c.model) args.push('--model', c.model);
+    const prompt = `Scheduled mail run for person "${next.person}", mode "${mode}". Read .claude/skills/mail-check/SKILL.md and follow it exactly. ` +
+      'Nobody is at the terminal: use the dashboard mail commands from the skill, never ask in the terminal.';
+    current = { person: next.person, mode, reason: next.reason || null, started };
+    killReq = false;
+    try {
+      runner.start({ prompt, args, permissionMode: 'dontAsk', maxMs: c.maxMinutes * 60e3,
+        env: { BIDBOT_MAIL_RUN: '1', BIDBOT_MAIL_PERSON: next.person } });
+    } catch (e) {
+      current = null;
+      failStart(next, e.message);
+      return false;
+    }
+    setPerson(next.person, { lastStart: started, mode, precheck: mode === 'judge' });
+    addEvent({ kind: 'mail', summary: `[mail ${next.person}] Mail run started (${mode}${next.reason ? ', ' + next.reason : ''})` });
+    return true;
+  }
+
+  // Pre-check first (no model run); its result decides whether and how a model run follows.
+  function startPrecheck(next) {
+    const started = Date.now();
+    let pre;
+    try { pre = precheckRun(next.person); } catch (e) { pre = { promise: Promise.resolve({ result: 'error', why: e.message }), kill() {} }; }
+    current = { person: next.person, mode: 'check', reason: next.reason || null, started, phase: 'precheck', pre };
+    killReq = false;
+    setPerson(next.person, { lastStart: started, mode: 'check' });
+    addEvent({ kind: 'mail', summary: `[mail ${next.person}] Mail pre-check started${next.reason ? ' (' + next.reason + ')' : ''}` });
+    Promise.resolve(pre.promise).catch((e) => ({ result: 'error', why: (e && e.message) || String(e) }))
+      .then((r) => onPrecheck(next, pre, started, r || {}));
+  }
+
+  function onPrecheck(next, pre, started, r) {
+    if (!current || current.pre !== pre) return; // killed by STOP meanwhile
+    current = null;
+    const who = next.person;
+    const why = clip(redactString(String(r.why || '')), 300);
+    const now = Date.now();
+    const secs = Math.max(1, Math.round((now - started) / 1000));
+    if (stopped() || paused()) {
+      addEvent({ kind: 'mail', summary: `[mail ${who}] Mail pre-check ended (${r.result}) while ${stopped() ? 'STOP' : 'Pause'} is on: no model run` });
+      if (r.result === 'judge' && !stopped()) { queue.unshift({ ...next, ts: Date.now() }); saveQueue(); }
+      push();
+      return;
+    }
+    if (r.result === 'done') {
+      setPerson(who, { lastEnd: now, mode: 'check', code: 0, timedOut: false, cost: 0, ok: true, stopped: false, error: null, precheck: true });
+      note({ person: who, text: clip(redactString(String(r.summary || 'nothing to judge (pre-check)')), 1500) });
+      addEvent({ kind: 'mail', ok: true, summary: `[mail ${who}] Mail check finished by the pre-check (${secs} s, no model run)` });
+    } else if (r.result === 'stop') {
+      setPerson(who, { lastEnd: now, mode: 'check', code: null, timedOut: false, cost: 0, ok: false, stopped: false, error: why, precheck: true });
+      note({ person: who, text: `Mail check stopped by the pre-check: ${why || 'no reason given'}. The Outlook window was left open; nothing was read or sent. Check the person's Outlook sign-in.`, alert: true });
+    } else if (r.result === 'judge') {
+      addEvent({ kind: 'mail', summary: `[mail ${who}] Pre-check (${secs} s): ${why || 'rows to judge'} - model run in mode judge` });
+      if (startRun(next, 'judge', started)) { push(); return; }
+    } else {
+      addEvent({ kind: 'mail', ok: false, summary: `[mail ${who}] Pre-check failed (${why || r.result || 'no result'}) - full model check instead` });
+      if (startRun(next, 'check', started)) { push(); return; }
+    }
+    push();
+    pump();
   }
 
   function onRunExit(done) {
@@ -347,7 +423,7 @@ function createMail({ getCfg, db, makeRunner, addEvent, slack, pushState, broadc
       people: r.people, notReady: r.notReady, peopleError: r.error,
       nextSlot: nextCache.ts,
       held: stopped() ? 'stop' : paused() ? 'pause' : null,
-      running: current ? { person: current.person, mode: current.mode, started: current.started } : null,
+      running: current ? { person: current.person, mode: current.mode, started: current.started, ...(current.phase ? { phase: current.phase } : {}) } : null,
       queue: queue.map((q) => ({ person: q.person, mode: q.mode })),
       persons,
       openCards: db.openQuestions().filter((q) => isMid(q.qid)).length,
@@ -479,7 +555,8 @@ function createMail({ getCfg, db, makeRunner, addEvent, slack, pushState, broadc
     queue.length = 0;
     if (dropped) saveQueue();
     let killed = false;
-    if (runner.running()) { killReq = true; killed = runner.kill(); }
+    if (current && current.phase === 'precheck') { current.pre.kill(); current = null; killed = true; }
+    else if (runner.running()) { killReq = true; killed = runner.kill(); }
     if (killed || dropped) {
       addEvent({ kind: 'mail', summary: `Mail lane stopped${killed ? ': running mail run killed' : ''}${dropped ? `${killed ? ',' : ':'} ${dropped} queued run(s) dropped` : ''}` });
       push();

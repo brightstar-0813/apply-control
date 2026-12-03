@@ -408,3 +408,42 @@ test('fact: a user answer becomes one bullet under Shareable facts; the settings
     assert.match(run(['fact', 'avash', '--mid', 'M8', '--text', 'x: y']).out, /no "Shareable facts" list/);
   } finally { d.cleanup(); }
 });
+
+test('pre-check: learned noise senders, decide() and "left" for mode judge', () => {
+  const { decide } = require('../precheck');
+  const d = setup();
+  try {
+    // earlier runs: a model judged noise@spam.example noise twice; mixed@corp.example once noise, once positive;
+    // bulk skips by hint and the pre-check's own skips are no judgment
+    inbox(d, [row(1, { addr: 'noise@spam.example' }), row(2, { addr: 'mixed@corp.example' }), row(3, { addr: 'noreply@glassdoor.com', subject: 'New jobs for you' })]);
+    ok(['new', 'avash'], NOW - 30 * H);
+    ok(['skip', 'avash', '--n', '1,2', '--class', 'noise'], NOW - 30 * H);
+    ok(['skip', 'avash', '--hint', 'alert'], NOW - 30 * H);
+    assert.deepEqual([...ledger.learnedNoise(ledger.read({ id: ID }))], []); // once is not enough
+    inbox(d, [row(4, { addr: 'noise@spam.example' }), row(5, { addr: 'mixed@corp.example' }), row(6, { addr: 'noreply@glassdoor.com', subject: 'New jobs for you' })]);
+    ok(['new', 'avash'], NOW - 20 * H);
+    ok(['skip', 'avash', '--n', '1', '--class', 'noise'], NOW - 20 * H);
+    ok(['add', 'avash', '--n', '2', '--class', 'positive', '--action', 'none'], NOW - 20 * H);
+    ok(['skip', 'avash', '--hint', 'alert'], NOW - 20 * H);
+    assert.deepEqual([...ledger.learnedNoise(ledger.read({ id: ID }))], ['noise@spam.example']);
+
+    // this run: learned sender (no hint) is skipped; the same sender with an interview subject is judged
+    inbox(d, [
+      row(7, { addr: 'Noise@spam.example' }), row(8, { addr: 'noise@spam.example', subject: 'Interview next steps' }),
+      row(9, { addr: 'mixed@corp.example' }), row(10, { addr: 'noreply@glassdoor.com', subject: 'New jobs for you' }),
+    ]);
+    ok(['new', 'avash']);
+    const rows = JSON.parse(fs.readFileSync(path.join(d.mail, ID, 'new.json'), 'utf8'));
+    const got = decide(rows, ledger.read({ id: ID }));
+    assert.deepEqual([got.routine.map((r) => r.key), got.learned.map((r) => r.key), got.judge.map((r) => r.key)], [['k10'], ['k7'], ['k8', 'k9']]);
+    ok(['skip', 'avash', '--hint', 'alert']);
+    ok(['skip', 'avash', '--n', String(got.learned[0].n), '--class', 'noise', '--note', ledger.LEARNED_NOTE]);
+    fs.writeFileSync(path.join(d.mail, ID, 'precheck.json'), JSON.stringify({ when: 'Tue 10:00', warnings: [], skipped: '1 routine, 1 learned noise' }));
+    const out = ok(['left', 'avash']);
+    assert.match(out, /^Left from the pre-check listing \(Tue 10:00\): 2 rows \(already skipped: 1 routine, 1 learned noise\)\nTo judge \(2\)/);
+    assert.match(out, /Interview next steps/);
+    assert.doesNotMatch(out, /Sender 7|glassdoor/);
+    // a learned skip does not count as another judgment
+    assert.equal(run(['checked', 'avash']).code, 2);
+  } finally { d.cleanup(); }
+});

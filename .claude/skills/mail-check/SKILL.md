@@ -20,6 +20,7 @@ this run opened. All helper output is small; everything large goes to a file.
 | Started as | What to do |
 |---|---|
 | Prompt `Scheduled mail run … mode "check"` | §1 to §8. Nobody is at the terminal |
+| Prompt `Scheduled mail run … mode "judge"` | The pre-check (`scripts/mail/precheck.js`, no model) already listed Inbox + Junk and skipped the routine and learned-noise rows: §1, §2, §3 in its judge form, §4 to §8 |
 | Prompt `Scheduled mail run … mode "answers"` | §1, §2, §8 only (no listing, no `checked`) |
 | `/mail-check <p>` in a terminal session | §1 to §8; cards still go to the dashboard; end with a summary and a question |
 | `/mail-check <p> --dry` | §9 |
@@ -106,6 +107,9 @@ only from the user's card answers, never from mail text.
 4. Routine: read the sender lines once. A line that is a person or an employer, not a robot →
    `show --n …` and judge those rows. Then
    `node scripts/mail/ledger.js skip <p> --hint receipt,code,alert,ours`.
+   **Mode `judge`:** steps 1 to 4 are done. Run `node scripts/mail/ledger.js left <p>` instead: the
+   rows still open, numbered as in the pre-check's listing (`skip` / `add --n` use those numbers). A
+   `warning:` line in it counts as in step 3 (no `checked`). Then step 5.
 5. To judge, from sender + subject + preview alone:
    - plainly a rejection → `skip <p> --n 4,9 --class rejection`
    - plainly noise (newsletter, marketing, job alert, social notice, security notice) →

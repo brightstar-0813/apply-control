@@ -15,7 +15,7 @@ const PORT = 19000 + Math.floor(Math.random() * 1000);
 const SETTINGS = path.join(DATA, 'settings.mail.json');
 process.env.BIDBOT_DASH_DATA = DATA;
 fs.writeFileSync(SETTINGS, '{}');
-fs.writeFileSync(path.join(DATA, 'config.json'), JSON.stringify({ port: PORT, runner: { enabled: false }, slack: { enabled: false }, mail: { settingsFile: SETTINGS } }));
+fs.writeFileSync(path.join(DATA, 'config.json'), JSON.stringify({ port: PORT, runner: { enabled: false }, slack: { enabled: false }, mail: { settingsFile: SETTINGS, precheck: false } }));
 
 // server.js takes createRunner from the module at load: swap the "Mail run" instance for a fake.
 const runnerMod = require('../lib/runner');
@@ -303,21 +303,69 @@ function runCli(args, extraEnv = {}) {
 
 // ---------- who the mail people are (createMail with a people list and a store of its own) ----------
 
-function laneWith(rows, mailCfg = {}) {
-  const store = new Map(), events = [], pings = [], runs = [];
+function laneWith(rows, mailCfg = {}, runPrecheck) {
+  const store = new Map(), events = [], pings = [], runs = [], msgs = [];
   let active = false, onExit = null;
   const db = {
     get: (k, dflt) => (store.has(k) ? store.get(k) : dflt), set: (k, v) => { store.set(k, v); },
-    openQuestions: () => [], addQuestion: () => {}, addMessage: () => {},
+    openQuestions: () => [], addQuestion: () => {}, addMessage: (...a) => msgs.push(a),
   };
   const lane = createMail({
-    getCfg: () => ({ mail: { ...CFG, persons: null, settingsFile: SETTINGS, ...mailCfg } }), db,
+    getCfg: () => ({ mail: { ...CFG, persons: null, settingsFile: SETTINGS, precheck: false, ...mailCfg } }), db, runPrecheck,
     makeRunner: (o) => { onExit = o.onExit; return { start(x) { active = true; runs.push(x); }, running: () => active, kill: () => false, status: () => ({ running: active }) }; },
     addEvent: (e) => events.push(e), slack: { notify: (...a) => pings.push(a) },
     listPeople: () => { if (rows.error) throw new Error(rows.error); return rows.list; },
   });
-  return { lane, events, pings, runs, end: (code = 0) => { active = false; onExit({ code }); } };
+  return { lane, events, pings, runs, msgs, store, end: (code = 0) => { active = false; onExit({ code }); } };
 }
+
+test('mail pre-check: done ends the check without a model run, judge / error start one, stop alerts, STOP kills it', async () => {
+  const rows = { list: [{ key: 'avash', id: 'a', ids: ['a'], ready: true }, { key: 'lewis', id: 'l', ids: ['l'], ready: true }] };
+  const results = { avash: [], lewis: [] }, killed = [];
+  const fake = (person) => { let res; const promise = new Promise((r) => { res = r; }); results[person].push(res); return { promise, kill: () => killed.push(person) }; };
+  const L = laneWith(rows, { precheck: true }, fake);
+  const flush = () => sleep(5);
+
+  assert.equal(L.lane.run(null).ok, true);
+  assert.equal(L.lane.status().running.phase, 'precheck');
+  assert.equal(L.runs.length, 0);
+  results.avash[0]({ result: 'done', summary: 'Avash mail: 5 new - nothing to judge' });
+  await flush();
+  assert.equal(L.runs.length, 0, 'no model run after done');
+  assert.equal(L.store.get('mailPersons').avash.ok, true);
+  assert.equal(L.store.get('mailPersons').avash.cost, 0);
+  assert.match(L.msgs.at(-1)[1], /nothing to judge/);
+  // lewis is next: judge -> model run in mode judge
+  assert.equal(L.lane.status().running.person, 'lewis');
+  results.lewis[0]({ result: 'judge', left: 2, why: '2 of 9 new rows to judge' });
+  await flush();
+  assert.equal(L.runs.length, 1);
+  assert.match(L.runs[0].prompt, /person "lewis", mode "judge"/);
+  assert.equal(L.lane.status().running.mode, 'judge');
+  L.end();
+
+  // error -> the full model check; stop -> alert, no model run
+  L.lane.run(['avash']);
+  results.avash[1]({ result: 'error', why: 'no new Outlook window appeared' });
+  await flush();
+  assert.match(L.runs[1].prompt, /mode "check"/);
+  L.end();
+  L.lane.run(['lewis']);
+  results.lewis[1]({ result: 'stop', why: 'the Outlook window shows another mailbox' });
+  await flush();
+  assert.equal(L.runs.length, 2);
+  assert.equal(L.store.get('mailPersons').lewis.ok, false);
+  assert.ok(L.pings.some((p) => /Lewis/.test(p[1])), 'stop alerts on Slack');
+
+  // STOP during a pre-check kills it; its late result starts nothing; "answers" runs never pre-check
+  L.lane.run(['avash']);
+  assert.equal(L.lane.kill(), true);
+  assert.deepEqual(killed, ['avash']);
+  results.avash[2]({ result: 'judge', left: 1 });
+  await flush();
+  assert.equal(L.runs.length, 2);
+  assert.equal(L.lane.status().running, null);
+});
 
 test('mail people: the people list decides, mail.persons only narrows and orders it, no list means nobody', () => {
   const row = (key, ready = true, why = '') => ({ key, id: key + '-x', ids: [key + '-x', key + '-de'], ready, why });

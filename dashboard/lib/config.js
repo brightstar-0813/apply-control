@@ -37,6 +37,7 @@ const DEFAULTS = {
     maxMinutes: 25,            // watchdog: a longer mail run is killed
     model: null,               // null = Claude Code's default model
     settingsFile: null,        // null = <workspace>/.claude/settings.mail.json; missing file -> no run
+    precheck: true,            // scheduled checks first run scripts/mail/precheck.js (no model): routine-only mail ends there
   },
   gates: [
     { id: 'git-push', enabled: true, label: 'git push', tool: '^(Bash|PowerShell)$', input: 'git\\s+push' },
