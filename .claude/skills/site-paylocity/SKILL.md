@@ -53,6 +53,11 @@ SMS = No, any "how did you hear").
 - State: focus `#public-site-address-us-state`, ArrowDown, click `[role=listitem][title="MI"]` in
   `#public-site-address-us-state-dropdown-list-container`.
 - Address Line 1 shows "Address is required" until a suggestion is picked: retype it and click the matching option.
+  **Bot ≥ 64b95c3 does this itself**: waits up to 5 s for the list
+  (`#public-site-address-address-1-autocomplete-list`, `li[role=option]`, appears after 1–2 s), picks the row with the
+  person's ZIP / city, which fills City, County, State (shown in `.input-select-input-single-value`, the input stays
+  "") and ZIP+4. The resume upload's parse **blanks Address Line 1 and ZIP** ~1 s after the upload; the bot waits
+  for that and picks again. Hand check: both non-empty and no "Address is required" before Next Step.
 - Success page: `/Recruiting/Jobs/Success/<id>` "Your application has been received!".
 
 ## 2026-12-03 (Powerhouse Institute #187, 3-step variant)
