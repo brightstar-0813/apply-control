@@ -75,6 +75,13 @@ description: How to apply on Greenhouse (boards.greenhouse.io, job-boards.greenh
 - Required checkbox group **"How would you like to be contacted?"** (Email / Phone / Whatsapp): the panel says "Ready to
   fill · profile" but ticks nothing (bot backlog). Use the profile file's standing answer; none recorded → `question:`.
 - **"Would you like to opt out of AI-powered Talent Matching?"** → the profile file's standing answer; none → `question:`.
+
+## 2026-12-02 (Strata #181, Lewis)
+- The MCP `fill` tool (and `fill_form`) on a react-select input types + commits the first match → wrong options.
+  Never use it on comboboxes: `click` the combobox uid, `type_text`, then `click` the exact `[role=option]` uid
+  (or pick it by script from that box's `react-select-<id>-listbox`).
+- Panel Autofill also left an **at-will employment** acknowledgement select empty → the affirmative option
+  ("Yes" / "I acknowledge").
 - A security-code mail can follow Submit → the person's Outlook tab, read-only.
 - A hybrid clause can sit deep in the description ("starts remote, hybrid in <city> later"; the pre-check missed it) →
   read the whole description before filling for a remote-only person.
