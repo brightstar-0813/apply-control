@@ -27,7 +27,7 @@ description: How to apply on Indeed (indeed.com, smartapply.indeed.com) with Bri
 | SmartApply opens straight at **Review** with the resume Indeed stored from an earlier application; "Edit resume" / "Add supporting documents" in the review preview frame don't respond and `/form/resume-selection-module/...` redirects back to review | P | The stored file is still the person's real resume → submit with it (log it). Confirmation = "has been submitted!" on `/form/post-apply` (C.A.S.E. #149, Avash) | 2026-11-23 |
 | SmartApply employer questions: `fill_form` text doesn't persist (React) | P | Set textareas / text inputs with the native value setter + `InputEvent('input')` + change + blur; some "describe…" questions are `<input>` not `<textarea>`. Custom selects (Ethnic Background) = click → clear the search box → click the option. Review page can carry a **visible reCAPTCHA** that keeps Submit disabled → human (`Q<n>`), park the row (Fathom #203) | 2026-11-23 |
 | Indeed pre-fills its auto-generated **"Are you located in Remote?"** with No | answer | Set it to **Yes** for remote-only profiles (user Q56, 2026-12-02; i3Tech #40 went out with No) | 2026-12-02 |
-| SmartApply questions/1 asks contact data (Phone, State, City, Postal code) as screener questions; the bot leaves them empty | B (open) | Fill from the bot profile by hand after Autofill (Pennant #43); bot fix still open. Review page: Submit can sit in the main DOM (not an iframe); "Preparing review" shows 5–40 s first (after a resume change ~25–40 s; wait in a loop, Siemens #20) | 2026-12-02 |
+| SmartApply questions/1 asks contact data (Phone, State, City, Postal code) as screener questions; the bot leaves them empty | B | Bot ≥ 1b1adac maps them to the profile; still check them after Autofill (Pennant #43). Review page: Submit can sit in the main DOM (not an iframe); "Preparing review" shows 5–40 s first (after a resume change ~25–40 s; wait in a loop, Siemens #20) | 2026-12-02 |
 | Country picker: the bot chose "United States Minor Outlying Islands" (first option starting with "United States"), so State / City / Address / ZIP went out empty (Siemens #20) | B | Pick the exact "United States" / "United States of America" option; State / City / Address / ZIP then become required → fill from the bot profile. Picker options are missing from the snapshot → click the `[role=option]` with the exact text by script | 2026-12-02 |
 | "Have you previously worked at <company> (or its affiliates / subsidiaries)?" answered **Yes** by the bot → a required "dates of employment" box opened (Siemens #20) | B | Standard answer is **No**; check it before Continue (bot fix 2026-12-02) | 2026-12-02 |
 | Review page: "Edit resume" / "Edit answers" sit inside an `about:srcdoc` iframe; the stored resume can be another row's tailored file | A | Click them inside that iframe; upload the row's own PDF if the stored file isn't it | 2026-12-02 |
@@ -85,3 +85,15 @@ description: How to apply on Indeed (indeed.com, smartapply.indeed.com) with Bri
 - Row link `indeed.com/job/<slug>` with an "Apply with Indeed" anchor
   (`a[href*="smartapply.indeed.com/beta/indeedapply/applybyapplyablejobid"]`): the bot pauses "not Indeed Apply" /
   "No Next/Submit button detected" (#150, bot backlog). It is hosted Indeed Apply → open that href (2026-11-29 section).
+
+## 2026-12-02 / 12-03 (Pennant #43, ETC Solutions #6, Coleson #39, IES Abroad #38)
+- Beta review-module can show only "Submit your application" (no resume / answers text). City may come pre-filled
+  from older Indeed answers and differ from the profile → check it on the contact step.
+- questions-module edit page: `fill_form` may not save a textarea (3rd of 3) → click + Ctrl+A + `type_text` + Update.
+  Review answers live in the `about:srcdoc` preview iframe → snapshot to a file + grep.
+- External: the bot can stop on viewjob ("no file attached") instead of following Apply on company site (bot backlog).
+  A bare `/thirdpartysignin?jk=<id>` = **Not Found** → open the full "Apply on company site" href (with `&from=`, `&vjtk=`).
+- isolved / Refer.io screeners: required Yes/No "opt-in to email notifications about new jobs" → **No**; required
+  "Today's Date" and "Type Your Full Name" are left empty by the bot → today's date + the profile's full name.
+- Indeed can hand out a new link for a job already in the sheet (same-job check misses) and the row company can be the
+  placeholder "Company" → at queue review, check title + real employer against the run logs / Outlook.

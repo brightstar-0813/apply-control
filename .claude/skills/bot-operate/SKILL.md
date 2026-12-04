@@ -62,6 +62,7 @@ before running it or naming it in a subagent brief.
 | — | `scripts/snap-row.mjs` (node, not CDP) | a bot-window snapshot file | `node scripts/snap-row.mjs <snapshot-file> <row>… [--btn="Mark skipped"]` → one line per row: row, title, company, status, button uid (pipe-separated; the status can be the cosmetic NOW badge). A row's buttons come AFTER its number / title / company lines → check the uid block with `grep -n -B16 -A3 'uid=<uid> '` before the click |
 
 Marks (Mark applied / Mark skipped) take ~6 s to land: wait 7 s, read `job_queue`, never click the same mark twice.
+When the sheet write goes first they can take 15–80 s (popup re-renders): re-read `job_queue` before any second click.
 Scratch files (snapshots, dumps) go to `runs/.tmp/` (git-ignored).
 A script on the ChatGPT tab never returns `document.title`: it holds the whole prompt (huge output) — find the tab by its URL.
 

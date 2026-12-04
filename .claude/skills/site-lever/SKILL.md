@@ -19,3 +19,5 @@ description: How to apply on Lever (jobs.lever.co, *.lever.co) with BrightStar B
 | Symptom | Class | Fix | Added |
 |---------|-------|-----|-------|
 | hCaptcha on Submit | H | User solves | 2026-11-13 |
+| Disability answer opens CC-305 with required **Name + Date** (Trilogy Federal #7, via Indeed same tab) | A | Fill the profile name + today's date. The panel can be absent on a Lever tab reached from Indeed, or bound to the previous row → check its title before Autofill | 2026-12-03 |
+| Bot autofill put the phone into the phone-carrier field and a sentence into a "years certified" field; Gender left blank with Decline offered | B (open) | Check every custom card before Submit; phone type / carrier and years not in the profile → `Q<n>`; Gender = profile value, never Decline | 2026-12-03 |

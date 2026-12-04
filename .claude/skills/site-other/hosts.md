@@ -96,6 +96,10 @@ submitting worked.
 - Cover letter: the hidden `#jobPostingApplication_files_coverLetter` needs a style tweak before `upload_file`.
 - Questionnaire text inputs sometimes ignore `fill`: focus by id, `type_text`, check the value length.
 - Done: `/apply/success` "Congratulations… confirmation number …". References optional. (Parking Management Co, 2026-11-15)
+- 2026-12-03 (Koniag KGS #4): close the KGS privacy modal first. The fixed footer covers Next → JS `.click()`. antd
+  readonly selects → mousedown on the select + arrows + Enter. Panel Autofill clears Preferred Contact / State / How
+  heard / Confirm Email, never fills Address 1 / ZIP and opens a Profile-editor tab per click → fill by hand (bot backlog).
+  Questionnaire may ask ANC shareholder status (not in profile → `Q<n>`).
 
 ## Oracle Cloud HCM (`*.fa.*.oraclecloud.com`)
 `…/hcmUI/CandidateExperience/.../job/<id>` (e.g. SAIC): APPLY NOW → email + terms (click the label text; the checkbox
@@ -414,6 +418,7 @@ Mutual of Omaha emails a "Next Step: Online Questionnaire" later (two-day window
 - Pages: Instructions → Resume → Voluntary Disclosure (CC-305) → Source → Submit. On Source `#next` does nothing (bot:
   "Reached the step limit") → use the left-nav **"Submit Application"** link. Done = "Application Complete"
   (`thanks.php`).
+- Indeed rows can carry isolved / Refer.io screeners (email opt-in, Today's Date, Full Name) → site-indeed 2026-12-03.
 
 ## ClearCompany (`<co>.clearcompany.com/careers/jobs/<id>/apply`) — 2026-12-02, Slipstream IT #24
 - The form sits in **two nested shadow roots** → bot says "No application form found" and leaves required fields (e.g.
