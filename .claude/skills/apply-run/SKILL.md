@@ -34,6 +34,7 @@ first; ask only what neither answers.
 | Row already applied (run logs / Outlook / ATS "already applied" / 409 duplicate) | Mark skipped "already applied …", close its tabs |
 | Job closed, non-US / country-only, wrong job behind the link | Mark skipped with the reason, close its tabs |
 | Federal / government-contractor job (user, 2026-12-04): clearance, public trust, NACI / background investigation, ANC / tribal-shareholder or 8(a) preference questions, agency client (DoD, VA, DHS, …) | Mark skipped "federal project", close its tabs; never ask. At queue review skip rows whose title / company / `jd.txt` show it (e.g. Trilogy Federal, Koniag, Powerhouse, Anduril). Bot ≥ 2b862f4 skips them itself in the pre-check (`federal_project`, always on) — then only catch what it misses |
+| Faith / belief attestation (user, 2026-12-04): a Statement of Faith, a signed belief or mission-of-faith pledge, a pastor reference, "describe your relationship with Jesus" and similar (e.g. Prison Fellowship) | Mark skipped "faith attestation", close its tabs; never ask. At queue review skip rows whose `jd.txt` or form asks for it |
 | CAPTCHA row whose tab got closed / that the user did not clear | Leave it skipped "On hold - CAPTCHA …"; alert once on the dashboard, never ask again whether to reopen |
 | ATS sign-up wall, email verification | Handle it (CLAUDE.md rule 6) |
 
