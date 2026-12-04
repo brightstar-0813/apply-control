@@ -33,7 +33,7 @@ first; ask only what neither answers.
 | One person's queue empty, another person queued next | Go straight to the next person; dashboard status only, no summary stop |
 | Row already applied (run logs / Outlook / ATS "already applied" / 409 duplicate) | Mark skipped "already applied …", close its tabs |
 | Job closed, non-US / country-only, wrong job behind the link | Mark skipped with the reason, close its tabs |
-| Federal / government-contractor job (user, 2026-12-04): clearance, public trust, NACI / background investigation, ANC / tribal-shareholder or 8(a) preference questions, agency client (DoD, VA, DHS, …) | Mark skipped "federal project", close its tabs; never ask. At queue review skip rows whose title / company / `jd.txt` show it (e.g. Trilogy Federal, Koniag, Powerhouse, Anduril) |
+| Federal / government-contractor job (user, 2026-12-04): clearance, public trust, NACI / background investigation, ANC / tribal-shareholder or 8(a) preference questions, agency client (DoD, VA, DHS, …) | Mark skipped "federal project", close its tabs; never ask. At queue review skip rows whose title / company / `jd.txt` show it (e.g. Trilogy Federal, Koniag, Powerhouse, Anduril). Bot ≥ 2b862f4 skips them itself in the pre-check (`federal_project`, always on) — then only catch what it misses |
 | CAPTCHA row whose tab got closed / that the user did not clear | Leave it skipped "On hold - CAPTCHA …"; alert once on the dashboard, never ask again whether to reopen |
 | ATS sign-up wall, email verification | Handle it (CLAUDE.md rule 6) |
 
