@@ -28,6 +28,9 @@ lines and the main session fixes them in one batch.
 `c:\apply-control\profiles/<id>.md` + CLAUDE.md rule 5 standard answers; EEO = the real value,
 never Decline / Prefer not to say. Not covered / unclear → stop and return `question:`.
 Hybrid / on-site, Secret+ clearance required, non-Salesforce role, LinkedIn → `blocked:`.
+Federal / government-contractor job (clearance or public trust, NACI / background investigation, ANC /
+tribal-shareholder or 8(a) questions, a federal agency client) → Mark skipped "federal project", close
+its tabs, return `skipped: federal project` — never a `question:` (user, 2026-12-04).
 
 **Tools:** chrome-devtools MCP. If its tools are not callable yet, load them with ONE ToolSearch:
 `select:mcp__chrome-devtools__take_snapshot,mcp__chrome-devtools__click,mcp__chrome-devtools__fill,mcp__chrome-devtools__fill_form,mcp__chrome-devtools__evaluate_script,mcp__chrome-devtools__navigate_page,mcp__chrome-devtools__upload_file,mcp__chrome-devtools__press_key,mcp__chrome-devtools__type_text,mcp__chrome-devtools__handle_dialog,mcp__chrome-devtools__select_page,mcp__chrome-devtools__close_page`.
