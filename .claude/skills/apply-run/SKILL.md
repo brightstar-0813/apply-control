@@ -12,8 +12,9 @@ description: Run a job-application session with BrightStar Bid Bot for an enable
 - Session overrides from the user: filter, cap, submit, batch mode.
 - Log as you go in `runs/YYYY-MM-DD-<id>.md` (format: `runs/README.md`).
 
-Talk to the user through **Mission Control** first (`mission-control`): a `cli.js status` line at start
-and at each row (in the same message as the next real tool call, never on its own), ask with
+Talk to the user through **Mission Control** first (`mission-control`). **Status updates only when a
+person's queue is finished (user, 2026-12-04, standing)** — no per-row `cli.js status` in loop steps
+B / C (their status commands are dropped); `Q<n>` alerts (CAPTCHA, questions) still go out at once. Ask with
 `cli.js say "Q<n> …"`; their dashboard messages arrive as `[Mission Control]` context on your next tool
 result, and the waits in §3 end early on one. Slack (`slack-chat`) stays as mirror/fallback: create
 `runs/.slack-live` at start (delete it at Close); every stop ends with a specific Q<n> question, which
