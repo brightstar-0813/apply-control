@@ -414,6 +414,13 @@ async function route(req, res) {
       addEvent({ kind: 'status', summary: 'Status: ' + clip(redactString(String(b.text || '')), 300) });
       pushState(); return send(res, 200, { ok: true });
     }
+    // Quiet job marker (user 2026-12-04: no per-row status on the dashboard): books token usage to
+    // "<Person> #<row>" without changing the visible status, the event list or pushing state.
+    if (p === '/cli/tag' && m === 'POST') {
+      const b = await readBody(req);
+      statusLog.push([Date.now(), clip(redactString(String(b.text || '')), 300)]); if (statusLog.length > 200) statusLog.splice(0, statusLog.length - 200); db.set('statusLog', statusLog);
+      return send(res, 200, { ok: true });
+    }
     if (p === '/cli/say' && m === 'POST') {
       const b = await readBody(req); const text = clip(redactString(String(b.text || '')), 6000);
       db.addMessage('agent', text, true); addEvent({ kind: 'say', summary: text });

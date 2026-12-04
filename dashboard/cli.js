@@ -4,7 +4,8 @@
 //   node dashboard/cli.js status "Avash · Dice · row #24 Acme - filling Greenhouse form"
 //   node dashboard/cli.js say "text"            (or: say --file msg.txt) - post to the inbox; a Q<n> becomes a card
 //   node dashboard/cli.js wait [--timeout 600]   - block until the user sends a dashboard message, print it
-//   node dashboard/cli.js tokens [n]             - tokens per apply (last n jobs), for the run log
+//   node dashboard/cli.js tag "Lewis #26 Turing"  - quiet job marker for the tokens table (not shown on the dashboard)
+//   node dashboard/cli.js tokens [n]            - tokens per apply (last n jobs), for the run log
 //   node dashboard/cli.js state                  - JSON state (paused, open questions, ...)
 //   node dashboard/cli.js setup-code             - first-run code for the password page (local only)
 // Mail lane (mail runs only; --person defaults to env BIDBOT_MAIL_PERSON; flags are not part of the text):
@@ -55,6 +56,7 @@ function fail(r) { console.error('error: ' + ((r && r.error) || 'unexpected answ
   try {
     switch (cmd) {
       case 'status': await call('POST', '/cli/status', { text: textArg() }); console.log('ok'); break;
+      case 'tag': await call('POST', '/cli/tag', { text: textArg() }); console.log('ok'); break;
       case 'say': await call('POST', '/cli/say', { text: textArg() }); console.log('ok'); break;
       case 'wait': {
         const i = rest.indexOf('--timeout');
@@ -108,7 +110,7 @@ function fail(r) { console.error('error: ' + ((r && r.error) || 'unexpected answ
       }
       case 'mail-state': console.log(JSON.stringify(await call('GET', '/cli/mail-state'), null, 2)); break;
       default:
-        console.log('usage: cli.js status|say|wait|state|tokens|bots|setup-code|mail-note|mail-ask|mail-answers|mail-ack|mail-state');
+        console.log('usage: cli.js status|tag|say|wait|state|tokens|bots|setup-code|mail-note|mail-ask|mail-answers|mail-ack|mail-state');
         process.exitCode = 2;
     }
   } catch (e) {

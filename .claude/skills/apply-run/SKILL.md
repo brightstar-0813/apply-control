@@ -14,7 +14,9 @@ description: Run a job-application session with BrightStar Bid Bot for an enable
 
 Talk to the user through **Mission Control** first (`mission-control`). **Status updates only when a
 person's queue is finished (user, 2026-12-04, standing)** — no per-row `cli.js status` in loop steps
-B / C (their status commands are dropped); `Q<n>` alerts (CAPTCHA, questions) still go out at once. Ask with
+B / C (their status commands are dropped); `Q<n>` alerts (CAPTCHA, questions) still go out at once.
+In their place, per row: `node dashboard/cli.js tag "<Person> #<row> <company> (<site>)"` in step B (quiet:
+books the *Tokens per apply* table, nothing shown) and the run-log line in step C. Ask with
 `cli.js say "Q<n> …"`; their dashboard messages arrive as `[Mission Control]` context on your next tool
 result, and the waits in §3 end early on one. Slack (`slack-chat`) stays as mirror/fallback: create
 `runs/.slack-live` at start (delete it at Close); every stop ends with a specific Q<n> question, which
