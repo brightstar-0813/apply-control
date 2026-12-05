@@ -41,6 +41,9 @@
   const kinds = found.filter(([, els]) => els.some(shown)).map(([kind]) => kind);
   // Loaded but no challenge on screen (invisible hCaptcha on iCIMS / Paycom fires on Next; an expired challenge hides again).
   const idle = found.filter(([kind, els]) => kind !== 'recaptcha' && !els.some(shown)).map(([kind]) => kind);
+  // iCIMS login (+ same-origin content iframe): the hCaptcha challenge fires on email Next and hides again at
+  // top -9999 when it expires, so an idle hCaptcha there is a CAPTCHA wall too (BerryDunn, CTG, Gallagher).
+  const captchaLikely = (idle.includes('hcaptcha') && /\.icims\.com\/jobs\/\d+\/[^/]+\/login/i.test(location.href)) || undefined;
   // Bot-protection block page (Cloudflare "Just a moment..." / "Additional Verification Required", DataDome "blocked").
   const text = document.body?.innerText || '';
   if (/^just a moment/i.test(document.title) ||
@@ -48,6 +51,6 @@
   return { url: location.href.slice(0, 150), title: document.title.slice(0, 80),
     emptyRequired: [...new Set(empty.map(lab))].slice(0, 30),
     panel: document.querySelector('[data-brightstar-autofill-panel]')?.innerText.slice(0, 800),
-    captcha: kinds.length > 0, captchaKind: kinds.join('+') || undefined, captchaIdle: idle.join('+') || undefined,
+    captcha: kinds.length > 0, captchaKind: kinds.join('+') || undefined, captchaIdle: idle.join('+') || undefined, captchaLikely,
     deepRoots: roots.length > 1 ? roots.length - 1 : undefined,
     buttons: all('button,input[type=submit],a[role=button]').filter(vis).map(b => (b.innerText || b.value || b.getAttribute('aria-label') || b.getRootNode().host?.innerText || '').trim().slice(0, 40)).filter(Boolean).slice(0, 15) }; }

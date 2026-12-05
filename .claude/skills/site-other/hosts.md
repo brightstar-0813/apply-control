@@ -264,6 +264,8 @@ not an application** — never send it; the posting's Apply goes to `usjobs-ajg.
 Next disappears) → CAPTCHA, alert the user at once. Third iCIMS hCaptcha of the day (CTG, TISTA, Gallagher).
 **CTG + Gallagher iCIMS = hCaptcha every time** (Lewis #80 CTG, #46 Gallagher, 2026-11-30, same as Avash) → fill email +
 "I accept", hold the row at once (`Q<n>`), leave the tab; no further calls.
+BerryDunn (`careers-berrydunn`, 2026-12-05, Avash #19 + Lewis #9): same hCaptcha on email Next. `form-summary.js` now returns
+`captchaLikely: true` for an idle hCaptcha on an iCIMS `/login` page (the expired challenge hides at top -9999, so `captcha` reads false) → treat as CAPTCHA.
 
 ## PageUp People (`secure.dc*.pageuppeople.com/apply/<tenant>/...`) — 2026-11-29 (Mutual of Omaha #75, Avash)
 Indeed external → viewjob "Apply on company site" goes to `/onboarding?...&continue=` → open the decoded `continue`
