@@ -44,6 +44,8 @@ timeout; reload the bot (queue survives).
   from the bot page → `{ total, sites[{site, count, lastMessage}], recent[] }`: the best-effort catches that
   used to fail silently. Check it when a row stalls with no visible error. Expected noise: `autofill-runner.js`
   "native messaging host not found" (CSV watcher host not installed).
+  Add `tabId: <apply tab id>` to get the same report from the content script in every frame of that tab
+  (`{ ok, tabId, frames[{ result: { total, recent, href } }] }`).
 - Webhook URLs are secrets: enter them in the bot UI only, never in files or the run log.
 
 ## History notes
