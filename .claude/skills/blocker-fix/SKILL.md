@@ -57,8 +57,9 @@ Pick the cheapest durable fix:
    - Put logic in a pure module where possible and add `tests/*.test.js`.
    - Files are CRLF; patch with exact-match edits (Edit tool or a Node script that asserts each
      match count is 1 and keeps line endings). Check `git diff --stat` stays small.
-   - `npm run check && npm test` in `C:\brightstar-bid-bot`. Known baseline failure:
-     `tests/chatgpt-sentinel.test.js` (uses `require` in ESM) — anything else failing is yours.
+   - `npm run check && npm test` in `C:\brightstar-bid-bot` (`npm install` once: `check` runs ESLint
+     after `node --check` on every file). Baseline is all green: any failure is yours. Changing a helper
+     that also lives in `content/autofill.js`? Change both copies; `tests/content-module-parity.test.js` checks them.
    - Reload in **each enabled profile** (`browser-connect` → Reload), re-bind, check console,
      retry the row.
    - Commit + push per CLAUDE.md rule 9 (non-critical: yourself once checks pass, bot `develop`;

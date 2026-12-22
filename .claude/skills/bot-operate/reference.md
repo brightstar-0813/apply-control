@@ -40,6 +40,10 @@ timeout; reload the bot (queue survives).
     replies there — see `slack-chat`.
   - Text built by `buildSlackJobStatusText` in `slack.js`; hand-off boards = `isHandoffBoard`
     in `batch-apply-policy.js`. Empty webhook → nothing sent, silently.
+- **Swallowed errors** (bot SW, read-only): `chrome.runtime.sendMessage({ type: "get_swallowed_errors", limit: 20 })`
+  from the bot page → `{ total, sites[{site, count, lastMessage}], recent[] }`: the best-effort catches that
+  used to fail silently. Check it when a row stalls with no visible error. Expected noise: `autofill-runner.js`
+  "native messaging host not found" (CSV watcher host not installed).
 - Webhook URLs are secrets: enter them in the bot UI only, never in files or the run log.
 
 ## History notes

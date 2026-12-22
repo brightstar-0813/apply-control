@@ -11,8 +11,9 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 
-$url = $env:BIDBOT_SLACK_WEBHOOK
-if (-not $url) { $url = [Environment]::GetEnvironmentVariable('BIDBOT_SLACK_WEBHOOK', 'User') }
+# User scope first: it is the source of truth; a long-running process may hold a stale copy.
+$url = [Environment]::GetEnvironmentVariable('BIDBOT_SLACK_WEBHOOK', 'User')
+if (-not $url) { $url = $env:BIDBOT_SLACK_WEBHOOK }
 if (-not $url) { Write-Error 'BIDBOT_SLACK_WEBHOOK is not set (user env var). Ask the user for the webhook URL.'; exit 2 }
 
 if ($File) { $Text = [IO.File]::ReadAllText((Resolve-Path $File), [Text.Encoding]::UTF8) }
