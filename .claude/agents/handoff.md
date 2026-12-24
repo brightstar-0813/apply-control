@@ -21,7 +21,7 @@ is the number of calls. Most rows take 15–25.
 - Past ~60 calls with no clear path to Submit → return `blocked:` with the exact tab state.
 
 **Scope.** Only this row, only the pages the main session names. Never read, grep or edit
-`C:\brightstar-bid-bot`, the skills or the profile files: put bot bugs and site quirks in your return
+`C:\first-step-of-income\.dev\brightstar-bid-bot` (bot code), the skills or the profile files: put bot bugs and site quirks in your return
 lines and the main session fixes them in one batch.
 
 **Rules:** CLAUDE.md rules 2, 5, 6, 7, 11, 12 apply. Answers come from

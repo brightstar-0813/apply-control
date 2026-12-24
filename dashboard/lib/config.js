@@ -41,7 +41,7 @@ const DEFAULTS = {
   },
   gates: [
     { id: 'git-push', enabled: true, label: 'git push', tool: '^(Bash|PowerShell)$', input: 'git\\s+push' },
-    { id: 'bot-code', enabled: false, label: 'Edit bot code (C:\\brightstar-bid-bot)', tool: '^(Edit|Write|NotebookEdit)$', input: 'brightstar-bid-bot' },
+    { id: 'bot-code', enabled: false, label: 'Edit bot code (C:\\first-step-of-income\\.dev\\brightstar-bid-bot)', tool: '^(Edit|Write|NotebookEdit)$', input: 'brightstar-bid-bot' },
     { id: 'mark-applied', enabled: false, label: 'Click in bot window (Mark applied etc.) - broad', tool: 'trigger_extension_action', input: '.' },
   ],
 };

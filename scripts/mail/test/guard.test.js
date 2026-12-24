@@ -301,7 +301,7 @@ test('Read: the skill, the own profile, job folders, own mail notes and mail log
       [path.join(d.mail, 'dmario-lewis', 'ledger.jsonl'), /reads only/], [path.join(d.downloads, 'Lewis-SF', '1_11-2_X-Y', 'jd.txt'), /reads only/],
       [path.join(d.downloads, 'tax.pdf'), /reads only/], [path.join(d.runs, '2026-12-01-dmario-lewis-mail.md'), /reads only/],
       [path.join(d.runs, `2026-12-01-${ID}.md`), /reads only/], [path.join(d.runs, 'sub', `2026-12-01-${ID}-mail.md`), /reads only/],
-      ['C:\\brightstar-bid-bot\\profiles.js', /reads only/], [path.join(os.homedir(), '.claude', 'settings.json'), /reads only/], [undefined, /no path/],
+      ['C:\\first-step-of-income\\bid-bot\\profiles.js', /reads only/], [path.join(os.homedir(), '.claude', 'settings.json'), /reads only/], [undefined, /no path/],
     ]) h.no('Read', { file_path: f }, re);
   } finally { d.cleanup(); }
 });

@@ -18,7 +18,7 @@ const [dumpFile, precheckFile] = process.argv.slice(2);
 if (!dumpFile) { console.log('usage: node scripts/queue-review.mjs <dump-file> [precheck-file]'); process.exit(1); }
 // evaluate_script filePath output wraps the JSON in a few text lines
 const load = f => { const t = fs.readFileSync(f, 'utf8'); return JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); };
-const BOT = process.env.BIDBOT_DIR || 'C:/brightstar-bid-bot';
+const BOT = process.env.BIDBOT_DIR || 'C:/first-step-of-income/bid-bot';
 const imp = async f => { try { return await import(pathToFileURL(path.join(BOT, f)).href); } catch { return {}; } };
 const words = s => String(s || '').toLowerCase().replace(/&/g, ' and ')
   .replace(/\b(inc|llc|ltd|corp|corporation|co|company|group|technologies|technology|solutions|services|consulting|the)\b/g, ' ')

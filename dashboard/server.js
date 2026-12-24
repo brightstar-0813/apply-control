@@ -15,7 +15,7 @@ const { parseQuestion } = require('./lib/questions');
 const { createBots } = require('./lib/bots');
 const { createSlack } = require('./lib/slack');
 const { createMail } = require('./lib/mail');
-const BOT_ORIGIN = 'chrome-extension://jkhoiaahamddiojkmhhpnnjnkdjiiigj';
+const BOT_ORIGIN = 'chrome-extension://hhnemkpgmlfjhnclmlfbocblcnelhboo';
 
 let cfg = config.load();
 const db = open(config.DATA_DIR);

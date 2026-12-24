@@ -22,4 +22,4 @@ Read the row for your symptom only.
 ## Fallback: dedicated profile
 
 Drop `--autoConnect`, add `--userDataDir=C:\apply-control\chrome-profiles\<name>`; the server
-launches its own Chrome. `install_extension` `C:\brightstar-bid-bot`; the user signs in once per site.
+launches its own Chrome. `install_extension` `C:\first-step-of-income\bid-bot`; the user signs in once per site.

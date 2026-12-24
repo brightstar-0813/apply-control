@@ -11,9 +11,11 @@ The MCP server (`.mcp.json`, global `chrome-devtools-mcp@1.13.0` started with `n
 ## Facts on this machine
 
 - Chrome 157, remote debugging on (port 9222).
-- Bot = unpacked `C:\brightstar-bid-bot`, extension id **`jkhoiaahamddiojkmhhpnnjnkdjiiigj`** (same in every profile).
+- Bot = unpacked `C:\first-step-of-income\bid-bot` (the platform's bundled copy; code is edited in
+  `C:\first-step-of-income\.dev\brightstar-bid-bot`), extension id **`hhnemkpgmlfjhnclmlfbocblcnelhboo`** (fixed by the
+  manifest key: same in every profile and folder).
 - Installed in **Lewis (`Profile 1`)** and **Avash (`Profile 2`)** only. Re-check: `extensions.settings` in
-  `%LOCALAPPDATA%\Google\Chrome\User Data\<dir>\Secure Preferences` for a path containing `brightstar`.
+  `%LOCALAPPDATA%\Google\Chrome\User Data\<dir>\Secure Preferences` for a path containing `bid-bot`.
 - Other extensions' service workers appear in `list_pages` — use the `sw-N` whose URL has the bot id.
 
 ## Connect
@@ -34,7 +36,7 @@ The MCP server (`.mcp.json`, global `chrome-devtools-mcp@1.13.0` started with `n
 1. Person → bot profile id (`profiles/index.md`) → `profiles/<id>.md`. Missing → create from
    `profiles/_template.md`, ask only for session settings.
 2. Open the profile window if needed:
-   `& "C:\Program Files\Google\Chrome\Application\chrome.exe" --profile-directory="Profile 2" "chrome-extension://jkhoiaahamddiojkmhhpnnjnkdjiiigj/popup.html?ctx=window"`
+   `& "C:\Program Files\Google\Chrome\Application\chrome.exe" --profile-directory="Profile 2" "chrome-extension://hhnemkpgmlfjhnclmlfbocblcnelhboo/popup.html?ctx=window"`
    (hands off to the running Chrome). Never `new_page` to open a profile window — it lands in the
    last-focused profile.
 3. Bot page in `list_pages`: `…/popup.html?ctx=window` (or `?ctx=panel`). Several → check each with

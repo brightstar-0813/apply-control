@@ -6,7 +6,7 @@ description: Map of the BrightStar Bid Bot UI (popup / app window, Batch mode, q
 # bot-operate
 
 Operate the bot through its UI like the user: find by id → `click` / `fill` → read `#status`.
-Ids are from `C:\brightstar-bid-bot\popup.html`; if one is missing, grep `popup.html` and update
+Ids are from `C:\first-step-of-income\.dev\brightstar-bid-bot\popup.html`; if one is missing, grep `popup.html` and update
 this file. Background (Q&A bank internals, sheet / Apps Script, Slack messages, history) →
 `reference.md` in this folder, read only when needed.
 

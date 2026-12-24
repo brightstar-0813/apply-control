@@ -50,16 +50,19 @@ Pick the cheapest durable fix:
    the same blocker. Everything else → one line in the run log's **Fix backlog**, then ONE bot-fix
    subagent for the whole backlog at session end or in a long build stretch: brief it with the
    backlog lines + the files to touch, one `npm run check && npm test`, one commit, one reload.
-   - Follow `C:\brightstar-bid-bot\.cursor\skills\brightstar-auto-apply\SKILL.md` (layers,
+   - Follow `C:\first-step-of-income\.dev\brightstar-bid-bot\.cursor\skills\brightstar-auto-apply\SKILL.md` (layers,
      invariants). Host quirks + submit policy → `ats/adapters.js` (+ `manifest.json` matches);
      DOM → `content/autofill.js`; batch apply rules → `batch-apply-policy.js`; Workday →
      `content/workday-engine.js`. Never loosen submit policy just to get past a blocker.
    - Put logic in a pure module where possible and add `tests/*.test.js`.
    - Files are CRLF; patch with exact-match edits (Edit tool or a Node script that asserts each
      match count is 1 and keeps line endings). Check `git diff --stat` stays small.
-   - `npm run check && npm test` in `C:\brightstar-bid-bot` (`npm install` once: `check` runs ESLint
+   - `npm run check && npm test` in `C:\first-step-of-income\.dev\brightstar-bid-bot` (the dev clone; `npm install` once: `check` runs ESLint
      after `node --check` on every file). Baseline is all green: any failure is yours. Changing a helper
      that also lives in `content/autofill.js`? Change both copies; `tests/content-module-parity.test.js` checks them.
+   - Commit + push `develop` there, then copy it into the platform's bundled bot:
+     `py -3.12 -m fsoi bidbot-sync --ref develop` in `C:\first-step-of-income` (must say
+     "privacy scan: clean"; commit + push the platform). Chrome loads the bundled copy.
    - Reload in **each enabled profile** (`browser-connect` → Reload), re-bind, check console,
      retry the row.
    - Commit + push per CLAUDE.md rule 9 (non-critical: yourself once checks pass, bot `develop`;

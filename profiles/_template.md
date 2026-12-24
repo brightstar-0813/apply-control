@@ -2,7 +2,7 @@
 
 Copy to `profiles/<bot-profile-id>.md`. Person data (name, contact, location, work
 authorization, sponsorship, EEO, track, sheet tab, master resume) is **not** stored here —
-it comes from the bot (`C:\brightstar-bid-bot\profiles.js` built-ins, or the custom copy in
+it comes from the bot (`C:\first-step-of-income\bid-bot\people\` / `profiles.js` built-ins, or the custom copy in
 that Chrome profile). The agent reads it live at bind time. No passwords or tokens here.
 
 | Session setting | Value |
